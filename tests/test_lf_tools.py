@@ -361,10 +361,13 @@ def test_fast_for_a_model_without_a_fast_profile_names_the_choices():
         lf_tools.profile_from_args(["--model", "translategemma-4b-lr1e-4", "--fast"], "test")
 
 
-def test_the_default_model_is_hy_mt2_1_8b_the_fixed_model():
-    """Maintainer's decision 2026-10-02: one fixed model (Hy-MT2-1.8B; the 7B later), so a command without --model trains it."""
-    assert config.LF_PROFILE_DEFAULT == "hy-mt2-1.8b"
-    assert lf_tools.load_profile(config.LF_PROFILE_DEFAULT).base_model == "tencent/Hy-MT2-1.8B"
+def test_the_default_model_is_hy_mt3_1_8b():
+    """Maintainer's decision 2026-12-05 (tasks#55): the translator is Hy-MT3-1.8B, so a command without --model trains it.
+
+    It supersedes Hy-MT2-1.8B (2026-10-02), whose profile stays loadable."""
+    assert config.LF_PROFILE_DEFAULT == "hy-mt3-1.8b"
+    assert lf_tools.load_profile(config.LF_PROFILE_DEFAULT).base_model == "tencent/Hy-MT3-1.8B"
+    assert "hy-mt2-1.8b" in lf_tools.available_profiles()
 
 
 def test_model_name_falls_back_to_the_environment_then_the_default():
@@ -432,9 +435,43 @@ def test_no_llamafactory_script_reads_the_profile_from_config_directly():
                 assert "LF_PROFILE" not in f.read(), name
 
 
+# --- Hy-MT3 profiles: the Hy-MT2-1.8B recipe on the Hy-MT3-1.8B checkpoint, at lr 4e-4 ------------------
+# Same architecture, tokenizer and chat template as Hy-MT2-1.8B (Tencent: LLaMA-Factory `hy_dense_1_8b`);
+# lr 4e-4 is resonance-lab#91's result on Hy-MT2 (Kade, 2026-12-05, tasks#55).
+
+HY_MT3_PAIRS = [("hy-mt2-1.8b", "hy-mt3-1.8b"), ("hy-mt2-1.8b-fast", "hy-mt3-1.8b-fast")]
+
+
+@pytest.mark.parametrize("mt2,mt3", HY_MT3_PAIRS)
+def test_hy_mt3_profiles_agree_with_hy_mt2_except_model_output_and_lr(mt2, mt3):
+    old, new = lf_tools.load_profile(mt2), lf_tools.load_profile(mt3)
+    changed = lambda a, b: {k for k in a.keys() | b.keys() if a.get(k) != b.get(k)}  # noqa: E731
+    old_train, new_train = read_yaml(old.train_yaml), read_yaml(new.train_yaml)
+    old_merge, new_merge = read_yaml(old.merge_yaml), read_yaml(new.merge_yaml)
+
+    assert changed(old_train, new_train) == {"model_name_or_path", "output_dir", "learning_rate"}
+    assert changed(old_merge, new_merge) == {"model_name_or_path", "adapter_name_or_path", "export_dir"}
+    assert new_train["learning_rate"] == 4.0e-4
+    assert new_train["model_name_or_path"] == new_merge["model_name_or_path"] == "tencent/Hy-MT3-1.8B"
+    assert new_train["template"] == new_merge["template"] == "hy_dense_1_8b"
+    assert old_train["learning_rate"] == 2.0e-4  # the Hy-MT2 profiles are not changed
+
+
+def test_the_1_8b_profiles_write_to_their_own_dirs():
+    profiles = [lf_tools.load_profile(n) for n in ("hy-mt2-1.8b", "hy-mt2-1.8b-fast", "hy-mt3-1.8b", "hy-mt3-1.8b-fast")]
+
+    assert len({p.adapter_dir for p in profiles}) == 4
+    assert len({p.merged_dir for p in profiles}) == 4
+    for p in profiles[2:]:
+        assert read_yaml(p.merge_yaml)["adapter_name_or_path"] == read_yaml(p.train_yaml)["output_dir"]
+
+
 # --- "-fast" profiles: the same model and recipe, only the speed settings differ --------------------
 
-FAST_PAIRS = [("translategemma-4b", "translategemma-4b-fast"), ("hy-mt2-1.8b", "hy-mt2-1.8b-fast"), ("hy-mt2-7b", "hy-mt2-7b-fast")]
+FAST_PAIRS = [
+    ("translategemma-4b", "translategemma-4b-fast"), ("hy-mt2-1.8b", "hy-mt2-1.8b-fast"), ("hy-mt2-7b", "hy-mt2-7b-fast"),
+    ("hy-mt3-1.8b", "hy-mt3-1.8b-fast"),
+]
 # What a fast profile may change: where it writes, and throughput (batch shape, packing, kernels, attention).
 FAST_MAY_DIFFER = {
     "output_dir", "per_device_train_batch_size", "gradient_accumulation_steps", "gradient_checkpointing",
