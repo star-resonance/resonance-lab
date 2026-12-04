@@ -1,0 +1,53 @@
+### Model (Tencent Hy-MT3; recipe from its train/llama_factory_support, adapted to this pipeline)
+model_name_or_path: tencent/Hy-MT3-1.8B
+trust_remote_code: true
+
+### Training Method
+stage: sft
+do_train: true
+finetuning_type: lora
+
+### LoRA (Tencent's defaults)
+lora_rank: 64
+lora_alpha: 128
+lora_dropout: 0.05
+lora_target: q_proj,k_proj,v_proj,o_proj
+
+### Dataset
+dataset: bp_translation
+template: hy_dense_1_8b
+cutoff_len: 256
+eval_dataset: bp_translation_val  # preprocess.py --format pair writes it: a split by line (valsplit.py), not LLaMA-Factory's random val_size
+
+### Training (speed profile: same recipe as hy-mt3-1.8b, throughput settings changed)
+# Packing joins short chat lines into full sequences instead of padding them; Liger fuses the loss/norm kernels.
+packing: true
+enable_liger_kernel: true
+learning_rate: 4.0e-4
+num_train_epochs: 3.0
+per_device_train_batch_size: 32
+gradient_accumulation_steps: 1
+flash_attn: auto  # fa2 if it is installed, else sdpa; with fa2 working, add `neat_packing: true`
+lr_scheduler_type: cosine
+warmup_ratio: 0.1
+weight_decay: 0.01
+gradient_checkpointing: false
+dataloader_num_workers: 0
+max_grad_norm: 1.0
+
+### Precision
+bf16: true
+
+### Eval & Save
+eval_strategy: steps
+eval_steps: 10  # ~90 steps in a fast run: 100 never evaluated (no eval-loss curve, no best checkpoint)
+save_strategy: steps
+save_steps: 10  # a multiple of eval_steps (load_best_model_at_end)
+save_total_limit: 3
+load_best_model_at_end: true
+
+### Output
+output_dir: outputs/hy-mt3-1.8b-fast_lora
+logging_steps: 1
+plot_loss: true
+report_to: none  # tracking is tracker.py (after the training), not the trainer's own MLflow callback
