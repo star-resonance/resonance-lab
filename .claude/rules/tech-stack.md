@@ -14,7 +14,7 @@ paths:
 - **Python 3.13** (README; CI runs the data gate on 3.13). Windows for the model part.
 - **Gate dev deps** (`requirements-dev.txt`): pytest, ruff (configured in `pyproject.toml`), pyyaml (profile yaml files), rich (the monitor).
 - **`llamafactory` pipeline** (`requirements-llamafactory.txt`): LLaMA-Factory SFT + LoRA; profile
-  **default and fixed model (maintainer, 2026-10-02): `hy-mt2-1.8b`** = `tencent/Hy-MT2-1.8B` (the 7B later; the TranslateGemma profiles stay, not developed; the shipped app model is still `translategemma-4b` =
+  **default and fixed model (maintainer, 2026-12-05): `hy-mt3-1.8b`** = `tencent/Hy-MT3-1.8B` (supersedes `hy-mt2-1.8b` of 2026-10-02; the Hy-MT2 and TranslateGemma profiles stay, not developed; the shipped app model is still `translategemma-4b` =
   `google/translategemma-4b-it`, template `gemma3`), dataset `bp_translation` (validation: `bp_translation_val`, split by line in `preprocess.py`)
   (`preprocess.py --format pair --prompt auto` puts the template's instruction, from `prompts.py`, before each line; `--reverse` adds ko→ja rows — `.memory/active-issues/stream-contract.md` §1), `cutoff_len` 256, LoRA r=32.
   Profile = `configs/llamafactory/<profile>/{train,merge}.yaml`, chosen by `--model <profile>` (every llamafactory script and `run_pipeline.py`), else `RESONANCE_LF_PROFILE` (remote jobs), else the default;
