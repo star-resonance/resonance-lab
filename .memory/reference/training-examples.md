@@ -20,6 +20,7 @@ every pair in both directions (`active-issues/stream-contract.md` §1, corrected
 |---|---|---|---|---|
 | `translategemma-4b` (+`-fast`) | `gemma3` | `google/translategemma-4b-it` | 128 | `<end_of_turn>` (replaces eos) |
 | `hy-mt2-1.8b` (+`-fast`) | `hy_dense_1_8b` | `tencent/Hy-MT2-1.8B` | 256 | `<｜hy_place▁holder▁no▁2｜>` |
+| `hy-mt3-1.8b` (+`-fast`) | `hy_dense_1_8b` | `tencent/Hy-MT3-1.8B` | 256 | same as Hy-MT2-1.8B (`<｜hy_place▁holder▁no▁2｜>`) |
 | `hy-mt2-7b` (+`-fast`) | `hy_dense_7b` | `tencent/Hy-MT2-7B` | 256 | `<|eos|>` |
 
 ## `gemma3` — TranslateGemma-4B (`efficient_eos=False`)
@@ -27,7 +28,7 @@ every pair in both directions (`active-issues/stream-contract.md` §1, corrected
 MASKED : <bos><start_of_turn>user\n{original}<end_of_turn>\n<start_of_turn>model\n
 TRAINED: {translated}<end_of_turn>\n
 ```
-## `hy_dense_1_8b` — Hy-MT2-1.8B (`efficient_eos=True`)
+## `hy_dense_1_8b` — Hy-MT2-1.8B and Hy-MT3-1.8B (`efficient_eos=True`)
 ```
 MASKED : <｜hy_begin▁of▁sentence｜><｜hy_User｜>{original}
 TRAINED: <｜hy_Assistant｜>{translated}<｜hy_place▁holder▁no▁2｜>
