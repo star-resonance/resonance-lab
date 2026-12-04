@@ -26,7 +26,7 @@ OUTPUT_DIR = os.path.join(BASE_DIR, "outputs")
 # Which profile a script uses: --model parameter > RESONANCE_LF_PROFILE (remote jobs) > this default
 # (see lf_tools.model_name). LF_PROFILE is that default resolved from the environment only; scripts
 # do not read it themselves.
-LF_PROFILE_DEFAULT = "hy-mt2-1.8b"  # the fixed model (maintainer, 2026-10-02); TranslateGemma's profiles stay but are not developed
+LF_PROFILE_DEFAULT = "hy-mt3-1.8b"  # the model of the translator lane (Kade, 2026-12-05, tasks#55); TranslateGemma's and Hy-MT2's profiles stay but are not developed
 LF_PROFILE = os.environ.get("RESONANCE_LF_PROFILE") or LF_PROFILE_DEFAULT
 LF_CONFIG_ROOT = os.path.join(BASE_DIR, "configs", "llamafactory")
 LF_DATASET_DIR = os.path.join(BASE_DIR, "data")  # where LLaMA-Factory looks for dataset_info.json

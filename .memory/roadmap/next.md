@@ -1,6 +1,10 @@
 # Next — candidates, in order
 
-## DECISION 2026-10-02 (maintainer): one fixed model, Hy-MT2-1.8B (the 7B later); `hy-mt2-1.8b` is the default profile
+## DECISION 2026-12-05 (maintainer, star-resonance/tasks#55): the model is Hy-MT3-1.8B; `hy-mt3-1.8b` is the default profile
+Profiles `hy-mt3-1.8b` and `hy-mt3-1.8b-fast` (the Hy-MT2-1.8B recipe at lr 4e-4, resonance-lab#91) added in MT3-1; the GPU run is MT3-3.
+The Hy-MT2 and TranslateGemma profiles stay in the repo, not developed. resonance-lab#98 (the deferred switch) is superseded.
+
+## DECISION 2026-10-02 (maintainer, superseded 2026-12-05): one fixed model, Hy-MT2-1.8B (the 7B later); `hy-mt2-1.8b` is the default profile
 TranslateGemma profiles stay in the repo, not developed. Work now, in this order, one PR at a time:
 1. **`--fast` flag on every llamafactory script + `run_pipeline.py`, default profile -> `hy-mt2-1.8b` (done).**
 2. **`scripts/mlflow_compare.py` (done)**: one table of the runs (profile, lr, epochs, best eval loss, eval scores) for the sweeps; `--sort eval-loss|chrf|term`, `--profile`, `--markdown`, `--all`.

@@ -2,6 +2,8 @@
 
 Code or config changed in a session without CUDA. Delete an item once it has run.
 
+- **Hy-MT3-1.8B profiles (2026-12-05; MT3-1, star-resonance/tasks#55):** the pinned LLaMA-Factory `ce9dc9e` (transformers 4.57.1) loading `tencent/Hy-MT3-1.8B` and any training with `hy-mt3-1.8b` / `-fast` are not verified on the GPU; the model card asks for transformers>=5.6.0 (the checkpoint's `config.json` was saved with 4.57.1 and has Hy-MT2-1.8B's architecture). Check in order: `python scripts\llamafactory\inspect_template.py --model hy-mt3-1.8b` MATCH, `python scripts\llamafactory	rain.py --model hy-mt3-1.8b --fast`, then the full profile. lr 4e-4 is Hy-MT2's #91 result, not measured on Hy-MT3. If loading fails, a pin change is the maintainer's call (follow-up issue).
+
 - **Mock pipeline (2026-10-09; data part):** `tests/test_mock_pipeline.py` runs the 8 `llamafactory` stages in a temp copy with fake `llamafactory-cli`, `convert_hf_to_gguf.py`, `llama-quantize` and stub torch / transformers. It proves the plumbing (paths, files each stage leaves for the next, eval's own code on echoed predictions). Still NOT VERIFIED on the GPU machine: `llamafactory-cli train` / `export`, the GGUF convert and quantize, and eval's real model loading and generation.
 
 - **Gate 1 baseline (2026-10-04; data part):** `categorizer.py`, `gate_eval.py` and `scripts/categorize.py` are unit-tested and ran on made-up lines only (89% accuracy on the made-up sample, which proves nothing: the rules and the sample were written together). NOT run on the real raw log or a real labelled sample. Check: `python scripts\categorize.py` prints the split by root and `uncategorized` share and writes `data/processed/categories.jsonl`; hand-label ~200 real lines into `data/eval/gate1-sample.jsonl` and run `--probe`; then `preprocess.py --recipe balanced-v1` prints the per-category table.
@@ -34,8 +36,8 @@ Code or config changed in a session without CUDA. Delete an item once it has run
   the tracker (sorted by eval loss / chrF, killed run hidden, markdown). Not run against the NAS or your real runs: `python scripts\mlflow_compare.py` should list `hy-mt2-1.8b-fast-...` with their eval loss;
   the eval columns stay `-` until a run's eval stage ran (two evals with different `--prompt` in one run share the same metric keys: the table shows the last prompt).
 
-- **`--fast` and the new default profile (2026-10-02):** `--fast` on train/merge/gguf/eval/update_dataset_info/watch_training/inspect_* and `run_pipeline.py` resolves `<model>-fast`; the default profile is
-  `hy-mt2-1.8b` now. Unit-tested (name resolution, parsers, `stage_env`), the scripts import. Not run on the GPU machine: `python run_pipeline.py --fast` (default model, ~4 min) and
+- **`--fast` and the new default profile (2026-10-02):** `--fast` on train/merge/gguf/eval/update_dataset_info/watch_training/inspect_* and `run_pipeline.py` resolves `<model>-fast`; the default profile was
+  `hy-mt2-1.8b` then, `hy-mt3-1.8b` now (2026-12-05). Unit-tested (name resolution, parsers, `stage_env`), the scripts import. Not run on the GPU machine: `python run_pipeline.py --fast` (default model, ~4 min) and
   `python scripts\llamafactory\train.py --model hy-mt2-1.8b --fast` should both train `hy-mt2-1.8b-fast`; check `eval.py --fast` and `watch_training.py --fast` follow the same run.
 
 - **Profile `translategemma-4b-lr1e-4` (2026-10-02):** YAML only, unit-tested (differs from `translategemma-4b` only in `learning_rate` 1e-4 and its own `outputs/translategemma-lr1e-4_lora` / `model_gemma-lr1e-4_merged`
