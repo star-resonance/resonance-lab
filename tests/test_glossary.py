@@ -275,3 +275,135 @@ def test_the_old_season_1_rendering_of_the_tower_is_banned(season):
     assert found("巨塔M6", "침식 거탑 M6") != []
     assert found("巨塔M6", "거탑 M6") == []
     assert found("蝕・巨塔の遺跡M6", "침식・거탑 유적 M6") == []
+
+
+# --- term hints: the glossary as literal ja -> ko entries, matched in a line (PRM-1) ---------------------------------
+
+# Made-up names in the shapes of the shipped glossary; the Korean is invented too.
+HINT_TERMS = [
+    {"ja_official": "星詠型", "ja_chat": "星詠|ホシヨミ|ほしよみ", "official": "별읽기 계열", "chat": ["별읽기", "별점"]},
+    {"ja_official": "蝕・月塔の遺跡", "ja_chat": "月塔", "official": "침식・달탑 유적", "chat": ["달탑"]},
+    {"ja_official": "(?<!蝕・)月塔の遺跡", "official": "달탑 유적", "chat": ["달탑"]},
+    {"ja_official": "(?:蝕・)?ルナの夢領域", "official": "침식・루나의 꿈", "chat": ["침식 루나"], "status": "unconfirmed"},
+    {"ja_chat": "カニグモ", "official": "거미 게", "chat": ["게거미"]},
+]
+HINT_REQUIRED = [
+    {"ja": "ルナ", "ko": "루나"},
+    {"ja": "続", "unless": "継続", "ko": "계속"},
+    {"ja": "金ポコ", "ko": "포코・금빛"},
+    {"ja": "ポコ", "ko": "포코"},
+    {"ja": "アマネ", "unless": "アマネ様", "ko": "아마네"},
+]
+
+
+def hint_glossary(tmp_path, terms=HINT_TERMS, required=HINT_REQUIRED):
+    return glossary.load_glossary(write(tmp_path, terms=terms, required=required))
+
+
+def hints(line, g, cap=5):
+    return [(h.ja, h.ko) for h in glossary.match_hints(line, glossary.hint_entries(g), cap=cap)]
+
+
+def test_alternations_lookbehinds_and_optional_prefixes_expand_to_literals(tmp_path):
+    entries = glossary.hint_entries(hint_glossary(tmp_path))
+    by_ja = {e.ja: e.ko for e in entries}
+
+    assert {"星詠", "ホシヨミ", "ほしよみ"} <= set(by_ja) and by_ja["ほしよみ"] == "별읽기"
+    assert by_ja["月塔の遺跡"] == "달탑 유적" and by_ja["蝕・月塔の遺跡"] == "침식・달탑 유적"
+    assert {"蝕・ルナの夢領域", "ルナの夢領域"} <= {e.ja for e in entries}
+
+
+@pytest.mark.parametrize("pattern", ["月塔.*", "[星月]詠", "星詠+", "(星詠)", "^星詠", "星詠{2}", "(?=星)詠"])
+def test_a_pattern_the_app_could_not_match_as_literals_is_refused(tmp_path, pattern):
+    g = hint_glossary(tmp_path, terms=[{"ja_official": pattern, "official": "별읽기 계열"}], required=[])
+
+    with pytest.raises(GlossaryError, match="literal"):
+        glossary.hint_entries(g)
+
+
+def test_each_japanese_form_hints_the_korean_of_its_own_register(tmp_path):
+    g = hint_glossary(tmp_path)
+
+    assert hints("星詠型どこ", g) == [("星詠型", "별읽기 계열")]  # official name -> official Korean
+    assert hints("星詠どこ", g) == [("星詠", "별읽기")]  # players' form -> its first chat form
+    assert hints("カニグモ行く", g) == [("カニグモ", "게거미")]  # a term with a chat form only
+    assert hints("ポコいる", g) == [("ポコ", "포코")]  # required -> its Korean
+
+
+def test_unless_one_character_and_unconfirmed_entries_give_no_hint(tmp_path):
+    g = hint_glossary(tmp_path)
+
+    assert hints("続けて", g) == []  # one character
+    assert hints("アマネいる", g) == []  # an entry with `unless`
+    assert hints("ルナの夢領域いく", g) == []  # unconfirmed: no hint, and its ルナ is not hinted either
+
+
+def test_the_longest_name_wins_over_the_shorter_one_inside_it(tmp_path):
+    g = hint_glossary(tmp_path)
+
+    assert hints("蝕・月塔の遺跡いく", g) == [("蝕・月塔の遺跡", "침식・달탑 유적")]
+    assert hints("月塔の遺跡いく", g) == [("月塔の遺跡", "달탑 유적")]
+    assert hints("金ポコとポコ", g) == [("金ポコ", "포코・금빛"), ("ポコ", "포코")]
+
+
+def test_a_name_twice_in_a_line_is_one_hint(tmp_path):
+    assert hints("星詠と星詠", hint_glossary(tmp_path)) == [("星詠", "별읽기")]
+
+
+def test_halfwidth_katakana_matches_and_the_hint_shows_the_normalised_form(tmp_path):
+    assert hints("ﾎｼﾖﾐ募集", hint_glossary(tmp_path)) == [("ホシヨミ", "별읽기")]
+
+
+def test_a_line_without_a_name_has_no_hints(tmp_path):
+    assert glossary.match_hints("こんばんは", glossary.hint_entries(hint_glossary(tmp_path))) == ()
+
+
+def test_the_cap_keeps_the_longest_names_and_lists_them_in_line_order(tmp_path):
+    required = [{"ja": ja, "ko": ko} for ja, ko in
+                [("アカ", "가"), ("イイイ", "나"), ("ウウウウ", "다"), ("エエエエエ", "라"), ("オオオオオオ", "마"), ("カカカカカカカ", "바")]]
+    g = hint_glossary(tmp_path, terms=[], required=required)
+    line = "カカカカカカカ アカ オオオオオオ イイイ エエエエエ ウウウウ"
+
+    assert hints(line, g) == [("カカカカカカカ", "바"), ("オオオオオオ", "마"), ("イイイ", "나"), ("エエエエエ", "라"), ("ウウウウ", "다")]
+    assert hints(line, g, cap=2) == [("カカカカカカカ", "바"), ("オオオオオオ", "마")]
+    assert hints(line, g) == hints(line, g)  # a pure function of line and dictionary
+
+
+def test_the_shipped_season_4_glossary_expands_to_literal_hints():
+    entries = glossary.hint_entries(glossary.load_glossary(os.path.join(GLOSSARY_DIR, "s4.json")))
+
+    assert entries and all(len(e.ja) > 1 for e in entries)
+    assert len({e.ja for e in entries}) == len(entries)  # one Korean per Japanese form
+
+
+# --- term hints: does the Korean say what the hints say ------------------------------------------------------------
+
+
+def problems(line, ko, g):
+    return glossary.hint_problems(glossary.match_hints(line, glossary.hint_entries(g)), ko, g)
+
+
+def test_hints_whose_korean_is_in_the_target_pass(tmp_path):
+    g = hint_glossary(tmp_path)
+
+    assert problems("星詠型と金ポコ", "별읽기 계열이랑 포코・금빛", g) == []
+    assert problems("星詠いる？", "별점 있어?", g) == []  # any chat form of the term
+
+
+def test_an_official_hint_with_only_the_players_form_in_the_target_fails(tmp_path):
+    assert problems("星詠型いる？", "별읽기 있어?", hint_glossary(tmp_path))
+
+
+def test_a_players_form_hint_with_only_the_official_name_in_the_target_fails(tmp_path):
+    assert problems("星詠いる？", "별읽기 계열 있어?", hint_glossary(tmp_path))
+
+
+def test_a_required_hint_missing_from_the_target_fails(tmp_path):
+    assert problems("ポコいる", "있어", hint_glossary(tmp_path))
+
+
+def test_a_longer_official_name_does_not_stand_in_for_the_shorter_one(tmp_path):
+    g = hint_glossary(tmp_path)
+
+    assert problems("月塔の遺跡いく", "침식・달탑 유적 가자", g)
+    assert problems("月塔の遺跡いく", "달탑 유적 가자", g) == []
