@@ -140,4 +140,4 @@ def test_the_maintainers_readings_of_2026_12_06_are_in_the_glossary():
     assert "| ナイトメア / メア | 나이트메어 |" in convention and "| 周回 | 주회 (5周 → 5회) |" in convention
     assert "| 同じく | 동일하게 |" in convention
     assert "| 金ナッポ | 금나뽀 |" in client and "| 銀ナッポ | 은나뽀 |" in client
-    assert "침식 티나" not in text.split("\n## Changelog", 1)[0].replace("never `침식 티나`", "")
+    assert "침식 티나" not in text.split("\n## Changelog", 1)[0].replace("`침식 티나`", "")  # named only as the old form
