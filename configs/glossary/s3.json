@@ -80,6 +80,22 @@
   {
    "ja": "エリア名声",
    "ko": "지역 명성"
+  },
+  {
+   "ja": "新品",
+   "ko": "신품"
+  },
+  {
+   "ja": "(?<![一-鿿ぁ-ゟ])海(?![一-鿿ぁ-ゟ])",
+   "ko": "바다"
+  },
+  {
+   "ja": "金ウリボ",
+   "ko": "금우리보"
+  },
+  {
+   "ja": "(?<![A-Za-z0-9\\[])P(?![A-Za-z0-9])",
+   "ko": "P"
   }
  ],
  "banned": [
@@ -196,6 +212,13 @@
    "old": "시보다",
    "new": "정각이다",
    "why": "時報だ -> 정각이다"
+  },
+  {
+   "when": "フロスト(?!オーガ|メイジ)",
+   "unless": "フロストメイジ",
+   "old": "프로스트 메이지",
+   "new": "프로스트",
+   "why": "bare フロスト stays 프로스트"
   }
  ],
  "terms": [
@@ -486,6 +509,26 @@
     "먼지"
    ],
    "note": "also an ordinary Korean word: the check may fire on it outside the name; flag a doubtful line"
+  },
+  {
+   "ja_chat": "フロスト(?!オーガ|メイジ)",
+   "official": "프로스트 메이지",
+   "chat": [
+    "프로스트"
+   ],
+   "status": "confirmed",
+   "note": "bare フロスト is the players' 프로스트 (Kade, 2026-12-05); フロストメイジ stays 프로스트 메이지"
+  },
+  {
+   "ja_official": "鉄牙",
+   "ja_chat": "(?<![一-鿿ぁ-ゟ])牙",
+   "unless": "峠の牙|氷牙",
+   "official": "무쇠 이빨",
+   "chat": [
+    "이빨"
+   ],
+   "status": "confirmed",
+   "note": "牙 alone is the players' 이빨 (Kade, 2026-12-05), the chat form of 鉄牙; 峠の牙 stays 산등엄니"
   }
  ]
 }
