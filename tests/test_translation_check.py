@@ -184,11 +184,11 @@ def register(ja, ko, **extra):
 
 
 def test_a_chat_form_in_the_japanese_takes_the_korean_chat_form():
-    assert register("威咲どこ？", "심판 어디?") == []
+    assert register("威咲どこ？", "심판 어디？") == []
 
 
 def test_the_official_name_for_a_chat_form_is_a_register_mismatch():
-    found = register("威咲どこ？", "숲의 심판 계열 어디?")
+    found = register("威咲どこ？", "숲의 심판 계열 어디？")
 
     assert len(found) == 1 and "i=1" in found[0] and "register mismatch" in found[0]
     assert "숲의 심판 계열" in found[0] and "심판" in found[0]
@@ -227,17 +227,17 @@ def test_a_chat_form_inside_the_official_japanese_name_asks_for_no_chat_form():
 
 
 def test_a_flagged_line_is_exempt_from_the_register():
-    assert register("威咲どこ？", "숲의 심판 계열 어디?", flag="unsure") == []
+    assert register("威咲どこ？", "숲의 심판 계열 어디？", flag="unsure") == []
 
 
 def test_an_unless_pattern_exempts_a_term():
     assert register("月影の話", "그 이야기") == []
-    assert len(register("月影いる？", "있어?")) == 1
+    assert len(register("月影いる？", "있어？")) == 1
 
 
 def test_final_lines_get_the_same_register_check():
-    rows = [{"i": 1, "original": "威咲どこ？", "translated": "숲의 심판 계열 어디?"}, {"i": 2, "original": "威咲型が好き", "translated": "심판이 좋아"},
-            {"i": 3, "original": "威咲どこ？", "translated": "심판 어디?"}, {"i": 4, "original": "威咲型が好き", "translated": "숲의 심판 계열이 좋아"}]
+    rows = [{"i": 1, "original": "威咲どこ？", "translated": "숲의 심판 계열 어디？"}, {"i": 2, "original": "威咲型が好き", "translated": "심판이 좋아"},
+            {"i": 3, "original": "威咲どこ？", "translated": "심판 어디？"}, {"i": 4, "original": "威咲型が好き", "translated": "숲의 심판 계열이 좋아"}]
 
     found = check.check_lines(rows, REGISTER)
 

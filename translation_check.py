@@ -2,7 +2,12 @@
 
 Two shapes are checked with the same rules. An agent's OUTPUT row is `{i, ko, terms, flag?}` against its INPUT row `{i, ja, ...}`
 (`check_output`: also completeness, the `terms` list and the numbers); a FINAL row is `{i, original, translated, flag?}` (`check_lines`).
-A line the agent flagged (`flag` = an English note on its doubt) is exempt from the glossary and number rules: the doubt is the report.
+A line the agent flagged (`flag` = an English note on its doubt) is exempt from the glossary, number, sign, punctuation and kaomoji rules:
+the doubt is the report. Only the kana check applies to every line.
+
+Signs stay the source's (glossary section 2, item 9): a lengthening ー after hiragana or kanji, a wave dash 〜 ～ ~ and ！ ？ ! ? are kept as
+the Japanese writes them, never turned into ~ or ! (and a ~ in the Korean takes no sign's place). A kaomoji is copied unchanged: kana inside a
+face copied from the source is not Japanese left, and a face of the source that holds kana must be in the Korean as it is.
 """
 
 import collections
@@ -15,6 +20,13 @@ from glossary import Glossary  # noqa: F401  (the type the checks take)
 JAPANESE = re.compile("[ぁ-ゟァ-ヺヽ-ヿㇰ-ㇿ一-鿿]")
 FULLWIDTH_DIGITS = str.maketrans("０１２３４５６７８９", "0123456789")
 SHOWN = 30  # ids listed in one "missing" line
+
+LENGTHENING = re.compile("(?<=[ぁ-ゟ一-鿿])ー")  # after hiragana (small kana too) or kanji; inside a katakana word it is no sign
+TILDES = "〜～~"  # U+301C, U+FF5E, U+007E: three different signs
+MARKS = (("！", "!"), ("？", "?"))  # (full width, half width)
+KAOMOJI = re.compile(r"[ヽヾ]?[(（][^\s()（）]{2,15}[)）][ノﾉｼ]?")
+KANJI = re.compile("[一-鿿]")
+NOT_A_FACE_SYMBOL = re.compile("[A-Za-z0-9０-９Ａ-Ｚａ-ｚ가-힣ぁ-ゟァ-ヺーｦ-ﾟ、。，．！？…・()（）ヽヾノﾉｼ]")
 
 
 def read_jsonl(path):
@@ -53,6 +65,38 @@ def _blank(text, pattern_or_strings):
     return text
 
 
+def faces(text):
+    """The kaomoji of `text`: a bracket group of 2 to 15 characters without spaces or kanji (a kanji makes it a comment) holding at least
+    2 symbols (characters that are no letter, digit, kana, Hangeul or ordinary punctuation), with an optional ヽ ヾ before and ノ ﾉ ｼ after."""
+    return [m.group() for m in KAOMOJI.finditer(text)
+            if not KANJI.search(m.group()) and len(NOT_A_FACE_SYMBOL.sub("", m.group())) >= 2]
+
+
+def _sign_problems(i, ja, ko):
+    """The lengthening mark and the wave dashes of the Japanese are in the Korean, and the Korean has no wave dash the Japanese has not."""
+    kinds = (["ー"] if LENGTHENING.search(ja) else []) + [t for t in TILDES if t in ja]
+    if not kinds:
+        return []
+    missing = "".join(k for k in kinds if k not in ko)
+    added = "".join(t for t in TILDES if t in ko and t not in ja)
+    if not (missing or added):
+        return []
+    said = ", ".join(part for part in (missing and f"missing {missing}", added and f"added {added}") if part)
+    return [f"i={i}: sign mismatch (keep the signs of the Japanese, {''.join(kinds)}): {said}, in {ja[:40]!r} -> {ko[:50]!r}"]
+
+
+def _punctuation_problems(i, ja, ko):
+    """！ and ？ keep the width of the Japanese: a mark of the source is in the Korean, and the other width only if the source has it too."""
+    missing, added = [], []
+    for marks in MARKS:
+        missing += [m for m in marks if m in ja and m not in ko]
+        added += [m for m in marks if m in ko and m not in ja and any(other in ja for other in marks)]
+    if not (missing or added):
+        return []
+    said = ", ".join(part for part in (missing and f"missing {''.join(missing)}", added and f"added {''.join(added)}") if part)
+    return [f"i={i}: punctuation mismatch (keep the width of the Japanese marks): {said}, in {ja[:40]!r} -> {ko[:50]!r}"]
+
+
 def _register_problems(i, ja, ko, terms):
     """A full official Japanese name needs the official Korean name, a players' short form the Korean chat form (guide section 2a).
 
@@ -89,13 +133,16 @@ def _register_problems(i, ja, ko, terms):
 
 def _glossary_problems(i, ja, ko, flagged, glossary):
     found = []
-    if japanese_left(ko):
+    if japanese_left(_blank(ko, [face for face in faces(ko) if face in ja])):  # a face copied from the source may hold kana
         found.append(f"i={i}: Japanese characters left in the Korean: {ko[:70]!r}")
     for rule in glossary.required:
         if rule.ja.search(ja) and not (rule.unless and rule.unless.search(ja)) and rule.ko not in ko and not flagged:
             found.append(f"i={i}: the Japanese has {rule.ja.pattern!r} but the Korean has no '{rule.ko}': {ja[:40]!r} -> {ko[:50]!r}")
     if not flagged:
         found += _register_problems(i, ja, ko, glossary.terms)
+        found += _sign_problems(i, ja, ko) + _punctuation_problems(i, ja, ko)
+        found += [f"i={i}: kaomoji changed: {face!r} of the Japanese is not in the Korean as it is: {ko[:50]!r}"
+                  for face in faces(ja) if japanese_left(face) and face not in ko]
     for rule in glossary.banned:
         if rule.ko in ko and (rule.when is None or rule.when.search(ja)):
             found.append(f"i={i}: contains '{rule.ko}' ({rule.why}): {ko[:60]!r}")
@@ -104,7 +151,7 @@ def _glossary_problems(i, ja, ko, flagged, glossary):
 
 def check_lines(rows, glossary):
     """Problems of final rows `{i, original, translated, flag?}`: Japanese left, required names missing, a term in the wrong register,
-    banned renderings."""
+    banned renderings, a sign or mark not kept as in the source, a kaomoji changed."""
     found = []
     for r in rows:
         found += _glossary_problems(r["i"], r["original"], r["translated"], bool(r.get("flag")), glossary)
