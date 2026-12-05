@@ -187,7 +187,12 @@ TERMS = [
     (None, "フロストオーガ", "서리 오우거", ("서리",), "confirmed"),
     ("遠天の神檻", "神檻", "먼 하늘의 신단", ("신단",), "confirmed"),
 ]
-SEASON_TERMS = {"S3": TERMS[:35], "S4": TERMS}
+# Kade's decisions of 2026-12-05 (plan DATA-1d A2): bare フロスト and 牙 alone, in both seasons
+DECIDED_TERMS = [
+    (None, "フロスト(?!オーガ|メイジ)", "프로스트 메이지", ("프로스트",), "confirmed"),
+    ("鉄牙", "(?<![一-鿿ぁ-ゟ])牙", "무쇠 이빨", ("이빨",), "confirmed"),
+]
+SEASON_TERMS = {"S3": TERMS[:35] + DECIDED_TERMS, "S4": TERMS + DECIDED_TERMS}
 MIGRATED = {"威咲|イサキ|いさき", "森癒", "鷹弓", "狼弓", "巨塔", "狂音", "響奏|協奏|きょうそう", "墓", "工場", "霧海", "珊瑚", "極限", "迷妄の森|迷森",
             "ワルレ|ワールドレイド", "プレデター", "クロックゲイザー", "レグディニス遺跡46層", "ブラッドバウル", "フレイムオーガ", "コインランチャー", "迷妄ダスト",
             "フロストオーガ", "遠天の神檻"}
@@ -209,7 +214,7 @@ def test_the_shipped_terms_are_the_official_names_and_chat_forms_of_the_plan(sea
     assert got == SEASON_TERMS[season]
 
 
-@pytest.mark.parametrize("season, count", [("S3", 19), ("S4", 24)])
+@pytest.mark.parametrize("season, count", [("S3", 23), ("S4", 28)])
 def test_a_name_with_two_registers_is_a_term_and_no_longer_a_required_rule(season, count):
     g = shipped(season)
 
@@ -275,6 +280,61 @@ def test_the_old_season_1_rendering_of_the_tower_is_banned(season):
     assert found("巨塔M6", "침식 거탑 M6") != []
     assert found("巨塔M6", "거탑 M6") == []
     assert found("蝕・巨塔の遺跡M6", "침식・거탑 유적 M6") == []
+
+
+# --- Kade's decisions of 2026-12-05: P, 新品, 海, 金ウリボ, bare フロスト, 牙 alone (plan DATA-1d A2, group J) ------------------------
+
+
+@pytest.mark.parametrize("season", ["S3", "S4"])
+@pytest.mark.parametrize("ja, ko, bad", [
+    ("新品です", "신품이에요", 0), ("新品です", "새거예요", 1),
+    ("海3を持ってる", "바다 3 가졌어", 0), ("海3を持ってる", "해 3 가졌어", 1),
+    ("金ウリボ", "금우리보", 0), ("金ウリボ", "우리보", 1),
+    ("Pで抜ける", "P로 나가요", 0), ("Pで抜ける", "패스로 나가요", 1),
+    ("フロストで行く", "프로스트로 가요", 0), ("フロストメイジ募集", "프로스트 메이지 모집", 0),
+    ("牙で行く", "이빨로 가요", 0), ("牙で行く", "송곳니로 가요", 1),
+    ("峠の牙", "산등엄니", 0), ("峠の牙", "이빨", 1),
+    ("鉄牙", "무쇠 이빨", 0),
+])
+def test_the_maintainers_readings_are_required(season, ja, ko, bad):
+    assert len(found_in(season, ja, ko)) == bad
+
+
+@pytest.mark.parametrize("season", ["S3", "S4"])
+@pytest.mark.parametrize("ja, ko", [("フロストで行く", "프로스트 메이지로 가요"), ("鉄牙", "이빨")])
+def test_bare_frost_and_the_iron_fang_follow_the_register(season, ja, ko):
+    (found,) = found_in(season, ja, ko)
+
+    assert "register mismatch" in found
+
+
+@pytest.mark.parametrize("season", ["S3", "S4"])
+@pytest.mark.parametrize("ja", ["霧海", "海外", "PT募集", "P2", "フロストオーガ", "フロストメイジ", "氷牙", "峠の牙"])
+def test_a_decided_name_inside_another_word_is_not_matched(season, ja):
+    g = shipped(season)
+    decided = [rule for rule in g.required if rule.ko in ("바다", "P")]
+    terms = [t for t in g.terms if t.official in ("프로스트 메이지", "무쇠 이빨")]
+
+    assert len(decided) == 2 and len(terms) == 2
+    assert not [rule for rule in decided if rule.ja.search(ja) and not (rule.unless and rule.unless.search(ja))]
+    assert not [t for t in terms if t.ja_chat.search(ja) and not (t.unless and t.unless.search(ja))]
+
+
+@pytest.mark.parametrize("season", ["S3", "S4"])
+def test_the_decided_names_leave_the_term_hints_readable(season):
+    entries = glossary.hint_entries(shipped(season))  # PRM-1: every hinted entry must be literal text
+
+    assert entries and not [e for e in entries if e.ko in ("바다", "P", "프로스트", "이빨")]  # one character, or an `unless`: no hint
+
+
+@pytest.mark.parametrize("season", ["S3", "S4"])
+def test_assemble_turns_a_bare_frost_back_to_its_chat_form(season):
+    import translation_assemble
+
+    g = shipped(season)
+
+    assert translation_assemble.apply_fixes("フロストで行く", "프로스트 메이지로 가요", [], g)[0] == "프로스트로 가요"
+    assert translation_assemble.apply_fixes("フロストメイジ募集", "프로스트 메이지 모집", [], g)[0] == "프로스트 메이지 모집"
 
 
 # --- term hints: the glossary as literal ja -> ko entries, matched in a line (PRM-1) ---------------------------------

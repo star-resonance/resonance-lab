@@ -72,7 +72,7 @@ def test_the_translation_glossary_has_the_register_rule_and_the_table_of_officia
     rows = [line for line in names.splitlines() if line.startswith("| ") and "---" not in line][1:]
 
     assert "official name" in register and "chat form" in register
-    assert len(rows) == 38
+    assert len(rows) == 40
     brief = translation_assemble.build_brief(text, round_no=1)
     assert "## 2a." in brief and "## 4b." in brief
 
@@ -84,9 +84,43 @@ def test_the_translation_glossary_says_signs_stay_the_source_s_with_made_up_exam
     style = re.split(r"(?m)^## ", text.split("\n## 2. ", 1)[1])[0]
     item = style.split("\n9. ", 1)[1]
 
-    assert re.search(r"^\*\*Version:\*\* 2\.2\.0 ", text, re.M) and re.search(r"^\| 2\.2\.0 \| ", text, re.M)
+    assert re.search(r"^\| 2\.2\.0 \| ", text, re.M)
     assert item.startswith("**Signs stay the source's.**")
     for example in ("`ありがとー` → `고마워ー`", "`いくよ〜` → `가요〜`", "`5～10人` → `5～10명`", "`ありがとう！` → `고마워요！`", "`本当？` → `정말？`",
                     "`OK!` → `OK!`", "`サポーター` → `서포터`"):
         assert example in item, example
     assert "## 2. Style rules" in translation_assemble.build_brief(text, round_no=1)
+
+
+def section(text, number):
+    return re.split(r"(?m)^## ", text.split(f"\n## {number} ", 1)[1])[0]
+
+
+def test_the_translation_glossary_says_marks_stay_the_source_s_with_made_up_examples():
+    import translation_assemble
+
+    text = read("translation-glossary.md")
+    style = section(text, "2.")
+    item = style.split("\n9. ", 1)[1]
+
+    assert re.search(r"^\*\*Version:\*\* 2\.3\.0 ", text, re.M) and re.search(r"^\| 2\.3\.0 \| ", text, re.M)
+    assert item.startswith("**Signs stay the source's.**")
+    for example in ("`今日は、いくよ` → `오늘은、가요`", "`ありがとう。` → `고마워요。`", "`えっと…` → `음…`", "`ネコ・イヌ` → `고양이・개`",
+                    "`「いくよ」と言った` → `「가요」라고 했다`"):
+        assert example in item, example
+    assert "## 2. Style rules" in translation_assemble.build_brief(text, round_no=1)
+
+
+def test_the_maintainers_readings_of_2026_12_05_left_the_open_questions():
+    text = read("translation-glossary.md")
+    fixed, open_questions = section(text, "5."), section(text, "7.")
+    names, client = section(text, "4b."), section(text, "4a.")
+
+    for ja, ko in (("P", "P"), ("新品", "신품"), ("海", "바다"), ("金ウリボ", "금우리보")):
+        assert re.search(rf"\| {ja} [^|]*\| {ko}", fixed), ja
+    for gone in ("| 新品 |", "| 海 + number |", "| 金ウリボ |", "| 牙 alone |", "| P alone |", "フロスト"):
+        assert gone not in open_questions, gone
+    assert "| オラクル alone |" in open_questions
+    assert "| — | 프로스트 메이지 | フロスト alone | 프로스트 |" in names
+    assert "| 鉄牙 | 무쇠 이빨 | 牙 | 이빨 |" in names
+    assert "| 鉄牙 | 무쇠 이빨 |" in client

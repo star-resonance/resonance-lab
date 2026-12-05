@@ -242,6 +242,22 @@ def test_revise_takes_an_unflagged_line_that_lost_its_sign_and_leaves_a_flagged_
     assert read(season(env) / "round2" / "in" / rev) == [{"i": 1, "ch": "P", "cat": "social", "ja": "ありがとー", "prev": "고마워"}]
 
 
+def test_revise_takes_an_unflagged_line_that_dropped_a_mark_and_leaves_a_flagged_one(env, tmp_path):
+    labels = tmp_path / "marks.jsonl"
+    labels.write_text("\n".join(json.dumps({"original": ja, "category": "social", "channel": "PARTY"}, ensure_ascii=False)
+                                for ja in ("今日は、いくよ", "明日は、いくよ")), encoding="utf-8")
+    run(env, "prepare", "--season", "S1", "--labels", str(labels))
+    (name,) = [n[:-6] for n in os.listdir(season(env) / "round1" / "in")]
+    write_out(env, 1, name, [{"i": 1, "ko": "오늘은 가요", "terms": []}, {"i": 2, "ko": "내일은 가요", "terms": [], "flag": "unsure"}])
+    with pytest.raises(SystemExit):
+        run(env, "assemble", "--season", "S1")
+
+    assert run(env, "revise", "--season", "S1") == 0
+
+    (rev,) = os.listdir(season(env) / "round2" / "in")
+    assert read(season(env) / "round2" / "in" / rev) == [{"i": 1, "ch": "P", "cat": "social", "ja": "今日は、いくよ", "prev": "오늘은 가요"}]
+
+
 # --- report ------------------------------------------------------------------------------------------------------------------
 
 

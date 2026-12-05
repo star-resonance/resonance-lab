@@ -255,3 +255,56 @@ def test_a_revision_brief_explains_prev():
 def test_the_output_format_example_uses_the_players_form_of_the_tower():
     assert '["巨塔", "침식 거탑"]' not in assemble.OUTPUT_FORMAT
     assert '["巨塔", "거탑"]' in assemble.OUTPUT_FORMAT
+
+
+# --- marks kept as in the source (plan DATA-1d A2, group I) -------------------------------------------------------------------
+
+
+MARKS_KEPT = [
+    ("ありがとう。", "고마워요.", "고마워요。"), ("今日は、いくよ", "오늘은, 가요", "오늘은、 가요"), ("えっと…いくよ", "음...가요", "음…가요"),
+    ("「いくよ」と言った", '"가요"라고 했다', "「가요」라고 했다"), ("「いくよ」と言った", "“가요”라고 했다", "「가요」라고 했다"),
+    ("3.5倍、いくよ", "3.5배, 가요", "3.5배、 가요"),  # the digits' . stays
+    ("今日は、いくよ", "오늘은 가요", None),  # nothing to turn back
+    ("A、B、C", "A, B", None),  # the runs differ
+    ("ええ。…", "네...", None),  # both 。 and …
+    ("「あ」", "'아'", None),  # a ' quote
+    ("ありがとう。(^.^)", "고마워요 (^.^)", None),  # a . inside a face is the face's
+    ("いくよ", "가요.", None),  # no mark in the source
+    ("レベル上げ行く。", "Lv. 올리러 가요", None),  # an abbreviation's dot is no sentence end
+]
+
+
+@pytest.mark.parametrize("ja, ko, want", MARKS_KEPT)
+def test_a_mark_turned_into_a_dot_comma_or_quote_is_put_back_exactly_or_not_at_all(ja, ko, want):
+    assert assemble.keep_source_marks(ja, ko) == (want or ko)
+
+
+@pytest.mark.parametrize("ja, ko, want", [m for m in MARKS_KEPT if m[2]])
+def test_keeping_the_marks_is_idempotent_and_its_result_passes_the_check(ja, ko, want):
+    import translation_check as check
+
+    assert assemble.keep_source_marks(ja, want) == want
+    assert check.check_lines([{"i": 1, "original": ja, "translated": want}], NO_RULES) == []
+
+
+def test_a_face_of_the_korean_keeps_its_dot():
+    assert assemble.keep_source_marks("ありがとう。(^.^)", "고마워요. (^.^)") == "고마워요。 (^.^)"
+
+
+def test_the_middle_dot_of_the_source_is_put_back_by_apply_fixes():
+    ko, _, applied = assemble.apply_fixes("ネコ・イヌ", "고양이·개", [], NO_RULES)
+
+    assert ko == "고양이・개" and applied == ["restored ・ of the source"]
+
+
+def test_assemble_keeps_the_marks_in_the_text_and_in_the_terms_and_counts_the_lines():
+    inputs = {1: {"i": 1, "ch": "P", "cat": "chat", "ja": "今日は、いくよ"}, 2: {"i": 2, "ch": "P", "cat": "chat", "ja": "ありがとう。"},
+              3: {"i": 3, "ch": "P", "cat": "chat", "ja": "ありがとー"}, 4: {"i": 4, "ch": "P", "cat": "chat", "ja": "草"}}
+    outputs = [{"i": 1, "ko": "오늘은, 가요", "terms": [["今日は、いくよ", "오늘은, 가요"]]}, {"i": 2, "ko": "고마워요.", "terms": []},
+               {"i": 3, "ko": "고마워~", "terms": []}, {"i": 4, "ko": "ㅋㅋ", "terms": []}]
+
+    rows, applied = assemble.assemble(inputs, [outputs], NO_RULES)
+
+    assert [r["translated"] for r in rows] == ["오늘은、 가요", "고마워요。", "고마워ー", "ㅋㅋ"]
+    assert rows[0]["terms"] == [["今日は、いくよ", "오늘은、 가요"]]
+    assert applied["marks kept as in the source"] == 2 and applied["signs kept as in the source"] == 1

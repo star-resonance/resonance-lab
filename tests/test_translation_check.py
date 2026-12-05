@@ -305,8 +305,8 @@ def test_a_lengthening_mark_follows_a_hiragana_or_a_kanji(text, matches):
     assert bool(check.LENGTHENING.search(text)) == matches
 
 
-@pytest.mark.parametrize("ko, missing", [("잘 부탁해ー, 가요〜", None), ("잘 부탁해ー, 가요~", "〜"), ("잘 부탁해~, 가요〜", "ー"),
-                                         ("잘 부탁해~, 가요~", "ー〜")])
+@pytest.mark.parametrize("ko, missing", [("잘 부탁해ー、가요〜", None), ("잘 부탁해ー、가요~", "〜"), ("잘 부탁해~、가요〜", "ー"),
+                                         ("잘 부탁해~、가요~", "ー〜")])
 def test_two_kinds_of_sign_in_a_line_give_one_problem_naming_what_is_missing(ko, missing):
     found = one("よろしくー、いくよ〜", ko)
 
@@ -392,4 +392,74 @@ def test_a_new_problem_starts_with_its_id_and_is_no_old_kind(ja, ko):
 
 @pytest.mark.parametrize("ja, ko", [("ありがとー", "고마워~"), ("ありがとー", "고마워ー"), ("いくよ〜", "가요~"), ("いくよ〜", "가요〜")])
 def test_final_lines_get_the_same_sign_check(ja, ko):
+    assert check.check_lines([{"i": 1, "original": ja, "translated": ko}], GLOSSARY) == one(ja, ko)
+
+
+# --- the marks stay the source's: 。 、 … ・ 「」 (plan DATA-1d A2, group H) ------------------------------------------------------
+
+
+def marks_problem(found):
+    assert len(found) == 1 and found[0].startswith("i=1:") and "marks mismatch" in found[0]
+    return found[0]
+
+
+@pytest.mark.parametrize("ja, ko, bad", [
+    ("ありがとう。", "고마워요。", False), ("ありがとう。", "고마워요.", True), ("ありがとう。", "고마워요", True),
+    ("3.5倍です。", "3.5배예요。", False),
+    ("今日は、いくよ", "오늘은、가요", False), ("今日は、いくよ", "오늘은, 가요", True), ("今日は、いくよ", "오늘은 가요", True),
+    ("千人、いくよ", "1,000명、가요", False), ("いくよ", "가요, 좋아", False),
+    ("えっと…いくよ", "음…가요", False), ("えっと…いくよ", "음...가요", True), ("えっと…いくよ", "음 가요", True), ("えっと...", "음...", False),
+    ("ネコ・イヌ", "고양이・개", False), ("ネコ・イヌ", "고양이·개", True), ("ネコ・イヌ", "고양이,개", True), ("ネコ・イヌ", "고양이 개", True),
+    ("「いくよ」と言った", "「가요」라고 했다", False), ("「いくよ」と言った", '"가요"라고 했다', True),
+    ("「いくよ」と言った", "'가요'라고 했다", True), ("「いくよ」と言った", "“가요”라고 했다", True), ("「いくよ」と言った", "「가요라고 했다", True),
+    ("いくよと言った", '"가요"라고 했다', False),
+])
+def test_a_mark_of_the_source_is_kept_as_it_is(ja, ko, bad):
+    found = one(ja, ko)
+
+    if bad:
+        marks_problem(found)
+    else:
+        assert found == []
+
+
+@pytest.mark.parametrize("ja, ko, named", [
+    ("ありがとう。", "고마워요.", ("missing 。", "added .")), ("ありがとう。", "고마워요", ("missing 。",)),
+    ("今日は、いくよ", "오늘은, 가요", ("missing 、", "added ,")), ("えっと…いくよ", "음...가요", ("missing …", "added ...")),
+    ("ネコ・イヌ", "고양이·개", ("missing ・", "added ·")), ("ネコ・イヌ", "고양이 개", ("missing ・",)),
+    ("「いくよ」と言った", '"가요"라고 했다', ("missing 「」", 'added "')), ("「いくよ」と言った", "'가요'라고 했다", ("missing 「」", "added '")),
+    ("「いくよ」と言った", "“가요”라고 했다", ("missing 「」", "added “”")), ("「いくよ」と言った", "「가요라고 했다", ("missing 」",)),
+])
+def test_a_marks_mismatch_names_what_is_missing_and_what_it_was_turned_into(ja, ko, named):
+    found = marks_problem(one(ja, ko))
+
+    assert all(part in found for part in named), found
+
+
+def test_a_mark_inside_a_face_is_the_faces_business():
+    assert one("(´・ω・｀)", "가요") == []
+    assert one("お疲れ(´・ω・｀)", "수고(´・ω・｀)") == []
+
+
+def test_a_flagged_line_is_exempt_from_the_marks_rule():
+    assert one("今日は、いくよ", "오늘은 가요", flag="unsure") == []
+    marks_problem(one("今日は、いくよ", "오늘은 가요"))
+
+
+def test_two_marks_in_a_line_give_one_problem_naming_both():
+    found = marks_problem(one("今日は、いくよ。", "오늘은, 가요."))
+
+    assert "missing 、。" in found and "added ,." in found
+
+
+@pytest.mark.parametrize("ja, ko", [("ありがとう。", "고마워요."), ("ありがとう。", "고마워요"), ("今日は、いくよ", "오늘은, 가요"), ("えっと…いくよ", "음...가요"),
+                                    ("ネコ・イヌ", "고양이·개"), ("「いくよ」と言った", '"가요"라고 했다'), ("今日は、いくよ。", "오늘은, 가요.")])
+def test_a_marks_problem_starts_with_its_id_and_is_no_old_kind(ja, ko):
+    for p in one(ja, ko):
+        assert re.match(r"^i=\d+:", p)
+        assert not any(old in p for old in ("register mismatch", "but the Korean has no", ": contains '"))
+
+
+@pytest.mark.parametrize("ja, ko", [("ありがとう。", "고마워요."), ("ありがとう。", "고마워요。"), ("今日は、いくよ", "오늘은, 가요"), ("今日は、いくよ", "오늘은、가요")])
+def test_final_lines_get_the_same_marks_check(ja, ko):
     assert check.check_lines([{"i": 1, "original": ja, "translated": ko}], GLOSSARY) == one(ja, ko)
