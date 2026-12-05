@@ -193,14 +193,24 @@ def data_params(manifest):
     return {clean_key(key): clean_value(value) for key, value in params.items() if value is not None}
 
 
-def prompt_fingerprint(style, reverse):
-    """Style, direction mix and a hash of the instruction texts trained on: resonance-stream must send the same text."""
+def prompt_fingerprint(style, reverse, hints=None):
+    """Style, direction mix and a hash of the instruction texts trained on: resonance-stream must send the same text.
+
+    A style with term hints (prompts.TERM_STYLES) also hashes its Terminology template; `hints`, the manifest's hints
+    block, adds the hash of the glossary the hints came from as a tag.
+    """
     if not style:
         return {"prompt.style": "none", "prompt.reverse": "false" if not reverse else "true", "prompt.sha256": "none"}
     texts = prompts.STYLES[style]
     used = {direction: texts[direction] for direction in (("ja-ko", "ko-ja") if reverse else ("ja-ko",))}
+    if style in prompts.TERM_STYLES:
+        used["terminology"] = {"head": prompts._HY_TERM_HEAD, "line": prompts._HY_TERM_LINE, "tail": prompts._HY_TERM_TAIL,
+                               "language": prompts.TERM_STYLES[style]}
     digest = hashlib.sha256(json.dumps(used, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
-    return {"prompt.style": style, "prompt.reverse": "true" if reverse else "false", "prompt.sha256": digest}
+    tags = {"prompt.style": style, "prompt.reverse": "true" if reverse else "false", "prompt.sha256": digest}
+    if hints and hints.get("glossary_sha256"):
+        tags["prompt.hints_glossary_sha256"] = hints["glossary_sha256"]
+    return tags
 
 
 # --- results ------------------------------------------------------------------------------------------------------

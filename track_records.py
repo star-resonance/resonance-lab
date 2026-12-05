@@ -53,7 +53,7 @@ def train_records(profile_name, base_model, template, train_cfg, fetch_state, ma
         tags["train.overrides"] = override_tag(overrides)
     if manifest:
         params.update(tracking.data_params(manifest))
-        tags.update(tracking.prompt_fingerprint(manifest.get("style"), manifest.get("reverse")))
+        tags.update(tracking.prompt_fingerprint(manifest.get("style"), manifest.get("reverse"), manifest.get("hints")))
     tags.update(git or {})
     tags.update(packages or {})
     return params, {key: tracking.clean_value(value, tracking.MAX_TAG_VALUE) for key, value in tags.items()}
