@@ -145,7 +145,7 @@ def _mark_rewrites(ja, ko):
             and "." not in DOTS.sub("", k)):
         rewrites.append(lambda t: DOTS.sub(lambda m: "…" * (len(m.group()) // 3), t))
     middle_dots = re.findall("･+", j)
-    if (middle_dots and "." not in j and "…" not in j and ("。" not in j or "。" in k) and _runs(r"\.{2,}", k) == len(middle_dots)
+    if (middle_dots and "･" not in k and "." not in j and "…" not in j and ("。" not in j or "。" in k) and _runs(r"\.{2,}", k) == len(middle_dots)
             and "." not in re.sub(r"\.{2,}", "", k)):
         rewrites.append(_dots_to(middle_dots))
     n = j.count("「")
