@@ -42,7 +42,7 @@ Source: llama-server `/props` of the Hy-MT3-1.8B GGUF (MT3-4, resonance-stream#2
 **When each is sent (the matching rule, in the app's order).**
 1. The app's shield first (`preprocess_text`: emotes, brackets, nicknames, recruit tags, the app's own dictionary
    `metadata/custom_dict.json` plus the user's edits, number units): shielded names are `[Pn]` placeholders in the masked line.
-2. `sanitize_input`: strip the four Hy token strings of the table above.
+2. `sanitize_input`: strip the four Hy token strings (BOS, User, Assistant, eos of the table above).
 3. Match on the sanitized masked line, **NFKC for matching only** (the line in the prompt stays as it is): plain substring search
    over the hint table; longest match first, then leftmost, no overlaps; one entry once per line; `quiet` entries cover their span
    but are never shown; more than 5 shown -> the 5 longest (ties: leftmost); printed in order of first appearance. This is

@@ -74,13 +74,13 @@ def main(argv=None):
     parser.add_argument("--out", default=HINT_DIR, help=f"the folder of the two files (default {HINT_DIR})")
     parser.add_argument("--check", action="store_true", help="write nothing; exit 1 when a file differs from the export")
     args = parser.parse_args(argv)
+    stem = os.path.splitext(os.path.basename(args.glossary))[0]
     try:
         g = glossary.load_glossary(args.glossary)
+        files = {os.path.join(args.out, f"{stem}.json"): table_text(g), os.path.join(args.out, f"{stem}.cases.json"): cases_text(g)}
     except glossary.GlossaryError as error:
         print(f"export_hint_table: {error}")
         return 1
-    stem = os.path.splitext(os.path.basename(args.glossary))[0]
-    files = {os.path.join(args.out, f"{stem}.json"): table_text(g), os.path.join(args.out, f"{stem}.cases.json"): cases_text(g)}
     if args.check:
         stale = []
         for path, text in files.items():
