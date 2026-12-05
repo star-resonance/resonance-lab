@@ -20,8 +20,8 @@ S4 = os.path.join(GLOSSARY_DIR, "s4.json")
 TABLE = os.path.join(HINT_DIR, "s4.json")
 CASES = os.path.join(HINT_DIR, "s4.cases.json")
 
-HINT_TABLE_SHA256 = "pending"
-HINT_CASES_SHA256 = "pending"
+HINT_TABLE_SHA256 = "4689b3e081e2c4a3cd275ddc8870628eee4f677a4e66b7f977664e92446b621b"
+HINT_CASES_SHA256 = "c7412485ae940452fb0e9210cb406d27888f1aca3acde84837f0026f08a2fa2c"
 
 
 def _bytes(path):
