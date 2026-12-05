@@ -578,3 +578,29 @@ def test_a_stage_glued_to_a_name_names_the_space_and_a_flagged_line_is_exempt():
 
 def test_a_full_width_letter_or_digit_problem_names_the_width():
     assert any("full-width" in p for p in reading("Ｍ１４周回", "Ｍ１４ 주회"))
+
+
+# --- Faces keep their source letters, the ナッポ spellings (glossary 2.5.1, plan DATA-1f Amendment 1) ------------------------
+
+
+@pytest.mark.parametrize("ja, ko", [
+    ("かわいい・ｘ・", "귀여워・ｘ・"), ("よろしく(・ｗ・)", "잘 부탁해(・ｗ・)"),  # a letter inside a face, with or without brackets
+    ("いいね('ω')ｂ", "좋아('ω')ｂ"), ("了解・Д・]ｂ", "알겠어・Д・]ｂ"),  # a thumbs-up right after a face's closing bracket
+    ("金ナポ行く", "금나뽀 가요"), ("金なっぽ行く", "금나뽀 가요"), ("銀ナポ行く", "은나뽀 가요"), ("銀なっぽ行く", "은나뽀 가요"),
+    ("金銀ナッポ情報", "금은나뽀 정보"), ("金ナッポと銀ナッポ", "금나뽀랑 은나뽀"),
+])
+def test_faces_with_source_letters_and_the_nappo_spellings_pass_the_check(ja, ko):
+    assert reading(ja, ko) == []
+
+
+@pytest.mark.parametrize("ja, ko, named", [
+    ("ティナM１４周回", "티나M１４ 주회", "full-width"), ("いいね('ω')ｂ ｇｂ", "좋아('ω')ｂ ｇｂ", "full-width ｂｇ"),
+    ("いいね", "좋아('ω')ｂ", "full-width ｂ"), ("かわいい", "귀여워・ｘ・", "full-width ｘ"),  # a face's letter only as the source has it
+    ("ｘ印つけた", "ｘ 표시했어", "full-width ｘ"),
+    ("＠Ｔ・Ｈ・Ｄ募集", "＠T・Ｈ・D 모집", "full-width Ｈ"),  # a list of slots is no face
+    ("金ナポ行く", "나뽀・금빛 가요", "금나뽀"), ("銀なっぽ行く", "나뽀・은빛 가요", "은나뽀"), ("金銀ナッポ情報", "나뽀・금빛 은나뽀 정보", "금은나뽀"),
+])
+def test_a_letter_outside_a_face_and_the_old_nappo_forms_fail_the_check(ja, ko, named):
+    found = reading(ja, ko)
+
+    assert found and any(p.startswith("i=1: ") and named in p for p in found), found

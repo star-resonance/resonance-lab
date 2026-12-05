@@ -12,7 +12,7 @@ import re
 
 from glossary import VERSION_RX
 from translation_check import (DIGIT_SEPARATOR, DOTS, FULLWIDTH_ALNUM, LENGTHENING, MARK_FORMS, MARKS, SPACE, STAGE, STAGE_NAMES, TILDES,
-                               copied_face_letters, face_matches, glued_stages, mark_text)
+                               face_matches, face_spans, glued_stages, mark_text)
 
 # What is not translated by default: the maintainer's guild is Korean (guild adverts), the line is not Japanese, or it is the app's placeholder.
 DEFAULT_SKIP = ("recruitment/guild", "non_japanese", "other/placeholder")
@@ -174,18 +174,12 @@ def keep_source_marks(ja, ko):
 
 
 def ascii_width(ja, text):
-    """`text` with its full-width digits and Latin letters in ASCII (Ｍ１４ -> M14; ＠ stays), outside its faces and the faces of the source
-    whose letters stand outside their brackets (ｍ(_ _)ｍ, ｏｒｚ)."""
+    """`text` with its full-width digits and Latin letters in ASCII (Ｍ１４ -> M14; ＠ stays), outside its faces and the face letters
+    of the source (`face_spans`: ｍ(_ _)ｍ, ｏｒｚ, ・ｘ・, the ｂ of ('ω')ｂ)."""
     if not FULLWIDTH_ALNUM.search(text):
         return text
-    kept = copied_face_letters(ja, text)
-    split = re.compile("(" + "|".join(map(re.escape, kept)) + ")") if kept else None
-
-    def rewrite(piece):
-        parts = split.split(piece) if split else [piece]
-        return "".join(part if part in kept else part.translate(ASCII_WIDTH) for part in parts)
-
-    return _outside_faces(text, rewrite)
+    kept = {n for start, end in face_spans(ja, text) for n in range(start, end)}
+    return "".join(c if n in kept else c.translate(ASCII_WIDTH) for n, c in enumerate(text))
 
 
 def glue_stages(ja, ko):

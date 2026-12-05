@@ -389,3 +389,24 @@ def test_apply_fixes_rewrites_kades_readings_exactly(ja, ko, fixed):
     assert out == fixed and terms == [["x", fixed]]
     assert bool(applied) == (fixed != ko)
     assert assemble.apply_fixes(ja, out, [], S4)[0] == out  # idempotent
+
+
+# --- Faces keep their source letters, the ナッポ spellings (glossary 2.5.1, plan DATA-1f Amendment 1) ------------------------
+
+
+@pytest.mark.parametrize("ja, ko, fixed", [
+    ("かわいい・ｘ・", "귀여워・ｘ・", "귀여워・ｘ・"), ("よろしく(・ｗ・)", "잘 부탁해(・ｗ・)", "잘 부탁해(・ｗ・)"),
+    ("いいね('ω')ｂ", "좋아('ω')ｂ", "좋아('ω')ｂ"), ("了解・Д・]ｂ", "알겠어・Д・]ｂ", "알겠어・Д・]ｂ"),
+    ("いいね('ω')ｂ Ｄ２", "좋아('ω')ｂ Ｄ２", "좋아('ω')ｂ D2"), ("ティナM１４周回", "티나M１４ 주회", "티나M14 주회"),
+    ("かわいい", "귀여워・ｘ・", "귀여워・x・"),  # a face's letter is kept only as the source has it
+    ("＠Ｔ・Ｈ・Ｄ募集", "＠Ｔ・Ｈ・Ｄ 모집", "＠T・H・D 모집"),  # a list of slots is no face
+    ("金ナポ行く", "나뽀・금빛 가요", "금나뽀 가요"), ("金なっぽ行く", "나뽀・금빛 가요", "금나뽀 가요"),
+    ("銀ナポ行く", "나뽀・은빛 가요", "은나뽀 가요"), ("銀なっぽ行く", "나뽀・은빛 가요", "은나뽀 가요"),
+    ("金銀ナッポ情報", "나뽀・금빛 나뽀・은빛 정보", "금은나뽀 정보"), ("金ナッポと銀ナッポ", "나뽀・금빛랑 나뽀・은빛", "금나뽀랑 은나뽀"),
+])
+def test_apply_fixes_keeps_face_letters_and_rewrites_the_nappo_spellings(ja, ko, fixed):
+    out, terms, applied = assemble.apply_fixes(ja, ko, [["x", ko]], S4)
+
+    assert out == fixed and terms == [["x", fixed]]
+    assert bool(applied) == (fixed != ko)
+    assert assemble.apply_fixes(ja, out, [], S4)[0] == out  # idempotent

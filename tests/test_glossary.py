@@ -214,7 +214,7 @@ def test_the_shipped_terms_are_the_official_names_and_chat_forms_of_the_plan(sea
     assert got == SEASON_TERMS[season]
 
 
-@pytest.mark.parametrize("season, count", [("S3", 28), ("S4", 33)])  # 2.5.0: + ナイトメア, メア, 周回, 同じく, 重し買った
+@pytest.mark.parametrize("season, count", [("S3", 29), ("S4", 34)])  # 2.5.0: + ナイトメア, メア, 周回, 同じく, 重し買った; 2.5.1: + 金銀ナッポ
 def test_a_name_with_two_registers_is_a_term_and_no_longer_a_required_rule(season, count):
     g = shipped(season)
 
@@ -483,3 +483,13 @@ def test_the_season_4_hints_carry_kades_readings_of_2026_12_06():
     assert "P" not in by_ja and "同じく" not in by_ja  # both carry an `unless`: the check enforces them, no hint
     assert [(h.ja, h.ko) for h in glossary.match_hints("ナイトメア3種行く", entries)] == [("ナイトメア", "나이트메어")]
     assert [(h.ja, h.ko) for h in glossary.match_hints("金ナッポ", entries)] == [("金ナッポ", "금나뽀")]
+
+
+def test_the_season_4_hints_carry_the_nappo_spellings_and_the_contracted_form():
+    s4 = glossary.load_glossary(os.path.join(GLOSSARY_DIR, "s4.json"))
+    entries = glossary.hint_entries(s4)
+    by_ja = {e.ja: e.ko for e in entries}
+
+    for ja, ko in (("金ナポ", "금나뽀"), ("金なっぽ", "금나뽀"), ("銀ナポ", "은나뽀"), ("銀なっぽ", "은나뽀"), ("金銀ナッポ", "금은나뽀")):
+        assert by_ja.get(ja) == ko, ja
+    assert [(h.ja, h.ko) for h in glossary.match_hints("金銀ナッポ情報", entries)] == [("金銀ナッポ", "금은나뽀")]
