@@ -211,3 +211,8 @@ def test_a_revision_brief_explains_prev():
     brief = assemble.build_brief(DOC, round_no=2)
 
     assert "prev" in brief and "revision" in brief.lower()
+
+
+def test_the_output_format_example_uses_the_players_form_of_the_tower():
+    assert '["巨塔", "침식 거탑"]' not in assemble.OUTPUT_FORMAT
+    assert '["巨塔", "거탑"]' in assemble.OUTPUT_FORMAT

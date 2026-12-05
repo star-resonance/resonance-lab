@@ -141,3 +141,110 @@ def test_every_official_korean_name_of_the_rules_is_in_the_document(season):
     missing = [rule.ko for rule in g.required if rule.ko not in doc]
 
     assert not missing, f"the rules require names the document never mentions: {missing}"
+
+
+# --- the shipped terms: the official client name and the players' chat form (plan DATA-1c) --------------------------------------
+
+U = "unconfirmed"
+# (ja_official, ja_chat, official, chat, status): S3 holds all but the two S4-only monsters at the end
+TERMS = [
+    ("狼弓型", "狼弓", "야수 조련사 계열", ("늑대활",), U),
+    ("鷹弓型", "鷹弓", "맹금 조련사 계열", ("매활",), "confirmed"),
+    ("霜天型", "霜天", "레이 계열", ("얼음빔",), U),
+    ("氷牙型", "氷牙", "스피어 계열", ("얼음창",), U),
+    ("月影型", "月影", "월광의 낫 계열", ("월광",), "confirmed"),
+    ("剛身型", "剛身", "암석 방패 계열", ("방패",), U),
+    ("光砕型", "光砕", "신성한 방패 계열", ("방패",), U),
+    ("光盾型", "光盾", "광휘의 축복 계열", ("광휘",), "confirmed"),
+    ("威咲型", "威咲|イサキ|いさき", "숲의 심판 계열", ("심판",), "confirmed"),
+    ("森癒型", "森癒", "숲의 치유 계열", ("치유",), "confirmed"),
+    ("蝕・巨塔の遺跡", "巨塔", "침식・거탑 유적", ("거탑",), "confirmed"),
+    ("(?<!蝕・)巨塔の遺跡", None, "거탑 유적", ("거탑",), "confirmed"),
+    ("(?:蝕・)?ティナの精神領域", None, "침식・티나의 정신 세계", ("침식 티나",), U),
+    ("双炎型", "双炎", "무상 계열", ("무상",), "confirmed"),
+    ("炎舞型", "炎舞", "적홍 계열", ("적홍",), "confirmed"),
+    ("雷刃型", "雷刃", "발도 계열", ("발도",), "confirmed"),
+    ("烈風型", "烈風", "질풍 계열", ("질풍",), "confirmed"),
+    ("乱風型", "乱風", "난무 계열", ("난무",), "confirmed"),
+    ("剛守型", "剛守", "가드 계열", ("가드",), "confirmed"),
+    ("狂音型", "狂音", "음파 계열", ("음파",), "confirmed"),
+    ("響奏型", "響奏|協奏|きょうそう", "협주 계열", ("협주",), "confirmed"),
+    ("呪われし煌墓", "墓", "저주받은 무덤", ("무덤",), "confirmed"),
+    ("機械化工場", "工場", "기계화 처리소", ("기계화",), "confirmed"),
+    ("霧海の猟場", "霧海", "안개 속 사냥터", ("사냥터", "안개"), "confirmed"),
+    ("珊瑚岩の谷", "珊瑚", "환해 암초 지대", ("환해 암초",), U),
+    ("極限空間", "極限", "극한공간", ("극한",), "confirmed"),
+    ("迷妄の森", "迷森", "미망의 숲", ("미망",), "confirmed"),
+    ("ワールドレイド", "ワルレ", "월드 보스", ("월보",), "confirmed"),
+    (None, "プレデター", "포식 거미게", ("거미게", "포식"), "confirmed"),
+    (None, "クロックゲイザー", "공허 감시자", ("감시자",), "confirmed"),
+    ("レグディニス遺跡46層", "レグディニス", "시디문 유적 46층", ("시디문",), "confirmed"),
+    (None, "ブラッドバウル", "흡혈 모구", ("모구",), "confirmed"),
+    (None, "フレイムオーガ", "화염 오우거", ("화염",), "confirmed"),
+    (None, "コインランチャー", "코인 발사기", ("코인",), "confirmed"),
+    (None, "迷妄ダスト", "미망의 먼지", ("먼지",), "confirmed"),
+    (None, "フロストオーガ", "서리 오우거", ("서리",), "confirmed"),
+    (None, "遠天の神檻", "먼 하늘의 신단", ("신단",), "confirmed"),
+]
+SEASON_TERMS = {"S3": TERMS[:35], "S4": TERMS}
+MIGRATED = {"威咲|イサキ|いさき", "森癒", "鷹弓", "狼弓", "巨塔", "狂音", "響奏|協奏|きょうそう", "墓", "工場", "霧海", "珊瑚", "極限", "迷妄の森|迷森",
+            "ワルレ|ワールドレイド", "プレデター", "クロックゲイザー", "レグディニス遺跡46層", "ブラッドバウル", "フレイムオーガ", "コインランチャー", "迷妄ダスト",
+            "フロストオーガ", "遠天の神檻"}
+
+
+def shipped(season):
+    return glossary.load_glossary(os.path.join(GLOSSARY_DIR, season.lower() + ".json"))
+
+
+def document():
+    with open(GLOSSARY_DOC, encoding="utf-8") as f:
+        return f.read()
+
+
+@pytest.mark.parametrize("season", ["S3", "S4"])
+def test_the_shipped_terms_are_the_official_names_and_chat_forms_of_the_plan(season):
+    got = [(t.ja_official and t.ja_official.pattern, t.ja_chat and t.ja_chat.pattern, t.official, t.chat, t.status) for t in shipped(season).terms]
+
+    assert got == SEASON_TERMS[season]
+
+
+@pytest.mark.parametrize("season, count", [("S3", 19), ("S4", 23)])
+def test_a_name_with_two_registers_is_a_term_and_no_longer_a_required_rule(season, count):
+    g = shipped(season)
+
+    assert [rule.ja.pattern for rule in g.required if rule.ja.pattern in MIGRATED] == []
+    assert len(g.required) == count
+    assert [rule.ko for rule in g.required if rule.ko not in document()] == []
+
+
+def test_season_1_keeps_its_own_rules_and_has_no_terms():
+    g = shipped("S1")
+
+    assert g.terms == () and len(g.required) == 16
+
+
+@pytest.mark.parametrize("season", ["S3", "S4"])
+def test_every_official_name_and_chat_form_is_in_the_document_and_4b_marks_the_unconfirmed_ones(season):
+    doc = document()
+    section = doc.split("\n## 4b.", 1)[1].split("\n## ", 1)[0]
+    rows = [[cell.strip() for cell in line.strip("|").split("|")] for line in section.splitlines() if line.startswith("| ") and "---" not in line][1:]
+
+    for t in shipped(season).terms:
+        assert t.official in doc and all(form in doc for form in t.chat), t.official
+        row = [r for r in rows if t.official in [name.strip() for name in r[1].split(",")]]
+        assert len(row) == 1, t.official
+        assert ("unconfirmed" in " ".join(row[0])) == (t.status == "unconfirmed"), t.official
+
+
+@pytest.mark.parametrize("season", ["S3", "S4"])
+def test_the_old_season_1_rendering_of_the_tower_is_banned(season):
+    import translation_check as check
+
+    g = shipped(season)
+
+    def found(ja, ko):
+        return check.check_lines([{"i": 1, "original": ja, "translated": ko}], g)
+
+    assert found("巨塔M6", "침식 거탑 M6") != []
+    assert found("巨塔M6", "거탑 M6") == []
+    assert found("蝕・巨塔の遺跡M6", "침식・거탑 유적 M6") == []
