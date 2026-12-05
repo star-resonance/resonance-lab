@@ -46,6 +46,15 @@ def eval_set_tag(path, default=EVAL_DATASET_PATH):
     return os.path.splitext(os.path.basename(path))[0]
 
 
+def _terms_ok(terms):
+    """A sample's own `terms`: a list of {"ja": str, "accept": [str, ...], "register": optional}, checked before any generation."""
+    return isinstance(terms, list) and all(
+        isinstance(term, dict) and isinstance(term.get("ja"), str)
+        and isinstance(term.get("accept"), list) and all(isinstance(form, str) for form in term["accept"])
+        for term in terms
+    )
+
+
 def load_eval_dataset(path):
     """The eval rows of a JSONL file; every row needs `original` and `translated`."""
     try:
@@ -63,6 +72,8 @@ def load_eval_dataset(path):
                 raise ValueError(f"{path} line {number}: not valid JSON ({e})") from None
             if not isinstance(row, dict) or "original" not in row or "translated" not in row:
                 raise ValueError(f"{path} line {number}: needs both 'original' and 'translated'")
+            if not _terms_ok(row.get("terms", [])):
+                raise ValueError(f"{path} line {number}: 'terms' must be a list of {{\"ja\": str, \"accept\": [str, ...]}}")
             rows.append(row)
     return rows
 
