@@ -11,7 +11,7 @@ import datetime
 import re
 
 from glossary import VERSION_RX
-from translation_check import LENGTHENING, MARKS, TILDES
+from translation_check import DIGIT_SEPARATOR, DOTS, LENGTHENING, MARK_FORMS, MARKS, TILDES, face_matches, mark_text
 
 # What is not translated by default: the maintainer's guild is Korean (guild adverts), the line is not Japanese, or it is the app's placeholder.
 DEFAULT_SKIP = ("recruitment/guild", "non_japanese", "other/placeholder")
@@ -23,6 +23,9 @@ ARROW_AFTER_SCORE = re.compile(r"(\d[\d,.]*[kKmM]?)\s*이상")
 LENGTHENING_RUN = re.compile(LENGTHENING.pattern + "+")
 TILDE_RUN = re.compile(f"[{TILDES}]+")
 SIGNS_KEPT = "signs kept as in the source"
+MARKS_KEPT = "marks kept as in the source"
+QUOTES = dict(MARK_FORMS)["「」"]
+KEEP = {".": "\ue000", ",": "\ue001"}  # a digit separator, set aside while the marks are rewritten
 
 
 class AssembleError(Exception):
@@ -95,9 +98,64 @@ def keep_source_signs(ja, ko):
     return ko.translate(_sign_table(ja, ko))
 
 
+def _outside_faces(text, rewrite):
+    """`rewrite` applied to the parts of `text` outside its faces, with the . or , between two digits set aside."""
+    parts, start = [], 0
+    for m in face_matches(text) + [None]:
+        end = m.start() if m else len(text)
+        piece = DIGIT_SEPARATOR.sub(lambda d: KEEP[d.group()], text[start:end])
+        parts.append(rewrite(piece).replace(KEEP["."], ".").replace(KEEP[","], ","))
+        if m:
+            parts.append(m.group())
+            start = m.end()
+    return "".join(parts)
+
+
+def _quote_pairs(text):
+    """Each pair of straight double quotes as 「 and 」."""
+    return re.sub(r'"([^"]*)"', lambda m: "「" + m.group(1) + "」", text)
+
+
+def _mark_rewrites(ja, ko):
+    """The exact rewrites of `ko` that put back the marks of `ja` (glossary section 2, item 9), each a function of a text; [] when none is exact.
+
+    。 from the dots of the Korean when it has as many runs of dots as the Japanese runs of 。 (and the Japanese no . or …); 、 from each , when
+    the Korean has as many as the Japanese runs of 、 (the Japanese has no ,); … from each run of three or more dots when there are as many runs
+    as the Japanese runs of … and no other dot (the Japanese has no ... and no 。); 「」 from 2n straight " or n “ and n ” when the Japanese
+    has n 「 and n 」 and no other quote. A mark the Korean already has is left to the check."""
+    j, k = mark_text(ja), mark_text(ko)
+    rewrites = []
+    if "。" in j and "." not in j and "…" not in j and "。" not in k and _runs(r"\.+", k) == _runs("。+", j):
+        rewrites.append(lambda t: t.replace(".", "。"))
+    if "、" in j and "," not in j and "、" not in k and k.count(",") == _runs("、+", j):
+        rewrites.append(lambda t: t.replace(",", "、"))
+    if ("…" in j and not DOTS.search(j) and "。" not in j and "…" not in k and _runs(DOTS, k) == _runs("…+", j)
+            and "." not in DOTS.sub("", k)):
+        rewrites.append(lambda t: DOTS.sub(lambda m: "…" * (len(m.group()) // 3), t))
+    n = j.count("「")
+    if n and j.count("」") == n and not any(q in j for q in QUOTES) and "「" not in k and "」" not in k:
+        used = {q for q in QUOTES if q in k}
+        if used == {'"'} and k.count('"') == 2 * n:
+            rewrites.append(_quote_pairs)
+        elif used == {"“", "”"} and k.count("“") == n and k.count("”") == n:
+            rewrites.append(lambda t: t.replace("“", "「").replace("”", "」"))
+    return rewrites
+
+
+def _rewritten(text, rewrites):
+    for rewrite in rewrites:
+        text = _outside_faces(text, rewrite)
+    return text
+
+
+def keep_source_marks(ja, ko):
+    """`ko` with the marks of `ja` put back where the agent wrote . , ... or a quote, when that is exact; else `ko` unchanged."""
+    return _rewritten(ko, _mark_rewrites(ja, ko))
+
+
 def apply_fixes(ja, ko, terms, glossary):
     """(ko, terms, [why of each correction applied]): the glossary's `fixes`, the middle dot of the source kept, an arrow kept as an arrow,
-    the signs of the source kept (`keep_source_signs`)."""
+    the signs of the source kept (`keep_source_signs`), then its marks (`keep_source_marks`)."""
     terms, applied = [list(t) for t in terms], []
 
     def replace(old, new, why):
@@ -125,6 +183,12 @@ def apply_fixes(ja, ko, terms, glossary):
         for term in terms:
             term[1] = term[1].translate(signs)
         applied.append(SIGNS_KEPT)
+    marks = _mark_rewrites(ja, ko)
+    if marks:
+        ko = _rewritten(ko, marks)
+        for term in terms:
+            term[1] = _rewritten(term[1], marks)
+        applied.append(MARKS_KEPT)
     return ko, terms, applied
 
 
