@@ -22,16 +22,29 @@ def prediction_rows(samples, predictions, raw_outputs):
     """One row per eval sample: what the model was given, what it should say, what it said, and its raw generation."""
     if not (len(samples) == len(predictions) == len(raw_outputs)):
         raise ValueError(f"{len(samples)} samples but {len(predictions)} predictions")
-    return [
-        {"original": sample["original"], "reference": sample["translated"], "prediction": prediction, "raw_output": raw,
-         "category": sample.get("category", "unknown")}
-        for sample, prediction, raw in zip(samples, predictions, raw_outputs)
-    ]
+    rows = []
+    for sample, prediction, raw in zip(samples, predictions, raw_outputs):
+        row = {"original": sample["original"], "reference": sample["translated"], "prediction": prediction, "raw_output": raw,
+               "category": sample.get("category", "unknown")}
+        if "terms" in sample:  # an eval file's own scoring terms (eval_metrics.term_results), kept for the per-line scores
+            row["terms"] = sample["terms"]
+        rows.append(row)
+    return rows
 
 
-def predictions_path(directory, profile_name, prompt_mode):
-    """Where eval.py leaves the predictions of one model and prompt, next to the text report of the same name."""
-    return os.path.join(directory, f"{profile_name}-{prompt_mode}.jsonl")
+def _output_name(profile_name, prompt_mode, tag):
+    return f"{profile_name}-{prompt_mode}" + (f"-{tag}" if tag else "")
+
+
+def predictions_path(directory, profile_name, prompt_mode, tag=None):
+    """Where eval.py leaves the predictions of one model and prompt, next to the text report of the same name. `tag` names an
+    eval file other than the default (eval_metrics.eval_set_tag), so its run does not overwrite the default file's."""
+    return os.path.join(directory, _output_name(profile_name, prompt_mode, tag) + ".jsonl")
+
+
+def report_path(directory, profile_name, prompt_mode, tag=None):
+    """Where eval.py leaves the text report of one model and prompt (and eval file, `tag`)."""
+    return os.path.join(directory, _output_name(profile_name, prompt_mode, tag) + ".txt")
 
 
 def write_predictions(path, rows):
