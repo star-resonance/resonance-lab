@@ -20,7 +20,7 @@ DROPPED_SECTIONS = ("Changelog", "Observed terms", "Updating for a new season") 
 SLOT_ATTACHED = re.compile(r"(@[THD]+\d*)많이")
 SLOT_SPACED = re.compile(r"(@[THD]+\d*) 많이")
 ARROW_AFTER_SCORE = re.compile(r"(\d[\d,.]*[kKmM]?)\s*이상")
-LENGTHENING_RUN = re.compile(LENGTHENING.pattern + "+")
+LENGTHENING_RUN = LENGTHENING  # the pattern matches a whole run already
 TILDE_RUN = re.compile(f"[{TILDES}]+")
 SIGNS_KEPT = "signs kept as in the source"
 MARKS_KEPT = "marks kept as in the source"
@@ -116,16 +116,27 @@ def _quote_pairs(text):
     return re.sub(r'"([^"]*)"', lambda m: "「" + m.group(1) + "」", text)
 
 
+def _dots_to(runs):
+    """A rewrite of a whole text (faces skipped) that turns its runs of two or more dots, in order, into `runs`; a run past them is left."""
+    def rewrite(text):
+        left = iter(runs)
+        return _outside_faces(text, lambda piece: re.sub(r"\.{2,}", lambda m: next(left, m.group()), piece))
+    rewrite.whole_text = True
+    return rewrite
+
+
 def _mark_rewrites(ja, ko):
     """The exact rewrites of `ko` that put back the marks of `ja` (glossary section 2, item 9), each a function of a text; [] when none is exact.
 
     。 from the dots of the Korean when it has as many runs of dots as the Japanese runs of 。 (and the Japanese no . or …, the Korean no
     dot after a Latin letter); 、 from each , when the Korean has as many as the Japanese runs of 、 (the Japanese has no ,); … from each run
     of three or more dots when there are as many runs as the Japanese runs of … and no other dot (the Japanese has no ... and no 。); 「」 from
-    2n straight " or n “ and n ” when the Japanese has n 「 and n 」 and no other quote. A mark the Korean already has is left to the check."""
+    2n straight " or n “ and n ” when the Japanese has n 「 and n 」 and no other quote; each run of ･ of the Japanese from the run of two or
+    more dots in the same place of the Korean when there are as many runs, the Japanese has no . or … (nor a 。 the Korean lacks: its dots
+    could be that) and the Korean no other dot. A mark the Korean already has is left to the check; a ･ of the Japanese stops the 。 rewrite."""
     j, k = mark_text(ja), mark_text(ko)
     rewrites = []
-    if ("。" in j and "." not in j and "…" not in j and "。" not in k and _runs(r"\.+", k) == _runs("。+", j)
+    if ("。" in j and "." not in j and "…" not in j and "･" not in j and "。" not in k and _runs(r"\.+", k) == _runs("。+", j)
             and not re.search(r"[A-Za-z]\.", k)):  # Lv. vs.: an abbreviation's dot is no sentence end
         rewrites.append(lambda t: t.replace(".", "。"))
     if "、" in j and "," not in j and "、" not in k and k.count(",") == _runs("、+", j):
@@ -133,6 +144,10 @@ def _mark_rewrites(ja, ko):
     if ("…" in j and not DOTS.search(j) and "。" not in j and "…" not in k and _runs(DOTS, k) == _runs("…+", j)
             and "." not in DOTS.sub("", k)):
         rewrites.append(lambda t: DOTS.sub(lambda m: "…" * (len(m.group()) // 3), t))
+    middle_dots = re.findall("･+", j)
+    if (middle_dots and "." not in j and "…" not in j and ("。" not in j or "。" in k) and _runs(r"\.{2,}", k) == len(middle_dots)
+            and "." not in re.sub(r"\.{2,}", "", k)):
+        rewrites.append(_dots_to(middle_dots))
     n = j.count("「")
     if n and j.count("」") == n and not any(q in j for q in QUOTES) and "「" not in k and "」" not in k:
         used = {q for q in QUOTES if q in k}
@@ -145,7 +160,7 @@ def _mark_rewrites(ja, ko):
 
 def _rewritten(text, rewrites):
     for rewrite in rewrites:
-        text = _outside_faces(text, rewrite)
+        text = rewrite(text) if getattr(rewrite, "whole_text", False) else _outside_faces(text, rewrite)
     return text
 
 

@@ -354,5 +354,6 @@ def test_dots_for_the_half_width_middle_dot_are_put_back_exactly_or_not_at_all(j
 
 def test_apply_fixes_keeps_the_half_width_middle_dot_and_still_restores_the_full_width_one():
     assert assemble.apply_fixes("えっと･･", "음..", [], NO_RULES) == ("음･･", [], ["marks kept as in the source"])
+    assert assemble.apply_fixes("えっと･･", "음..", [["えっと･･", "음.."]], NO_RULES)[1] == [["えっと･･", "음･･"]]
     ko, _, applied = assemble.apply_fixes("ネコ・イヌ", "고양이･개", [], NO_RULES)
     assert ko == "고양이・개" and applied == ["restored ・ of the source"]
