@@ -255,3 +255,10 @@ def test_dungeon_and_monster_short_forms_follow_the_register(ja, ko, mismatch):
     found = register(ja, ko)
 
     assert ([len(found), all("register mismatch" in p for p in found)] == [1, True]) if mismatch else found == []
+
+
+def test_a_longer_official_name_does_not_stand_in_for_a_shorter_one_it_contains():
+    g = REGISTER._replace(terms=REGISTER.terms + (term("(?<!蝕・)巨塔の遺跡", None, "거탑 유적", ["거탑"]),))
+
+    assert len(check.check_output(inputs((1, "巨塔の遺跡M6")), [row(1, "침식・거탑 유적 M6")], g)) == 1
+    assert check.check_output(inputs((1, "巨塔の遺跡M6")), [row(1, "거탑 유적 M6")], g) == []

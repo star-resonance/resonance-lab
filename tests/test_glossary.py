@@ -81,6 +81,7 @@ TERM = {"ja_official": "威咲型", "ja_chat": "威咲", "official": "숲의 심
     ({"status": "maybe"}, "status"),
     ({"chat": "심판"}, "chat"),
     ({"ja_chat": "("}, "terms"),
+    ({"note": 5}, "note"),
 ])
 def test_a_malformed_term_says_what_is_wrong(tmp_path, change, message):
     term = {key: value for key, value in {**TERM, **change}.items() if value is not None}
