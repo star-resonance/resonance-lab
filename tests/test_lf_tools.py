@@ -979,3 +979,9 @@ def test_the_hint_split_report_scores_the_lines_with_hints_apart_from_the_rest()
 
     assert "Lines with a term hint: 1 of 3" in text
     assert "with hints" in text and "without hints" in text and "chrF" in text
+
+
+def test_hints_are_refused_up_front_for_a_template_without_a_terminology_prompt():
+    lf_tools.require_term_hints("hy_dense_1_8b")
+    with pytest.raises(ValueError, match="hy-term"):
+        lf_tools.require_term_hints("gemma3")

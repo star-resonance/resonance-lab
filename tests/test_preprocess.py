@@ -1094,3 +1094,23 @@ def test_main_refuses_a_glossary_without_hy_term(write_jsonl, tmp_path, monkeypa
     with pytest.raises(SystemExit):
         preprocess.main(["--format", "pair", "--prompt", "hy", "--glossary", _glossary_file(tmp_path)])
     assert "hy-term" in capsys.readouterr().err
+
+
+def test_a_repeated_disagreeing_line_is_one_disagreement_and_then_duplicates(write_jsonl, tmp_path):
+    rows = [{"original": "星詠型いる？", "translated": "별읽기 있어?"}] * 3 + [{"original": "こんばんは", "translated": "안녕"}]
+    src = write_jsonl("raw.jsonl", rows)
+    g = glossary.load_glossary(_glossary_file(tmp_path))
+
+    counts = preprocess.transform_for_lora(src, str(tmp_path / "o.jsonl"), fmt="pair", style="hy-term", hint_glossary=g)
+
+    assert (counts["hint disagrees"], counts["duplicate"], counts["passed"]) == (1, 2, 1)
+
+
+def test_main_refuses_keep_plain_without_hy_term(write_jsonl, tmp_path, monkeypatch, capsys):
+    src = write_jsonl("raw.jsonl", [{"original": "星詠", "translated": "별읽기"}])
+    monkeypatch.setattr(preprocess, "RAW_LOGS", src)
+    monkeypatch.setattr(preprocess, "PROCESSED_LOGS", str(tmp_path / "out.jsonl"))
+
+    with pytest.raises(SystemExit):
+        preprocess.main(["--format", "pair", "--prompt", "hy", "--keep-plain", "0.5"])
+    assert "hy-term" in capsys.readouterr().err
