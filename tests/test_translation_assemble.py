@@ -122,6 +122,45 @@ def test_a_line_no_round_translated_is_an_error_naming_it():
         assemble.assemble(INPUTS, [[{"i": 1, "ko": "전멸", "terms": []}]], NO_RULES)
 
 
+# --- signs kept as in the source (plan DATA-1d, group G) ---------------------------------------------------------------------
+
+
+SIGNS = [
+    ("ありがとー", "고마워~", "고마워ー"), ("いくよ〜", "가요~", "가요〜"), ("5～10人", "5~10명", "5～10명"), ("ありがとーー", "고마워~~", "고마워ーー"),
+    ("ありがとう！", "고마워요!", "고마워요！"), ("本当？！", "정말?!", "정말？！"), ("すごい！！", "대박!!", "대박！！"),
+    ("よろしくー、いくよ〜", "잘 부탁해~, 가요~", None),  # two kinds of sign: which tilde is which is not known
+    ("ありがとー", "고마워~ 고마워~", None),  # the runs differ
+    ("ありがとー", "고마워", None),  # the sign is lost: a revision's work
+    ("OK!", "OK!", None), ("やった！OK!", "해냈다! OK!", None),  # a half-width source; both widths in the source
+    ("いくよ", "가요~", None), ("いくよ~", "가요~", None),
+]
+
+
+@pytest.mark.parametrize("ja, ko, want", SIGNS)
+def test_a_sign_turned_into_a_tilde_or_a_half_width_mark_is_put_back_exactly_or_not_at_all(ja, ko, want):
+    assert assemble.keep_source_signs(ja, ko) == (want or ko)
+
+
+@pytest.mark.parametrize("ja, ko, want", [s for s in SIGNS if s[2]])
+def test_keeping_the_signs_is_idempotent_and_its_result_passes_the_check(ja, ko, want):
+    import translation_check as check
+
+    assert assemble.keep_source_signs(ja, want) == want
+    assert check.check_lines([{"i": 1, "original": ja, "translated": want}], NO_RULES) == []
+
+
+def test_assemble_keeps_the_signs_in_the_text_and_in_the_terms_and_counts_the_lines():
+    inputs = {1: {"i": 1, "ch": "P", "cat": "chat", "ja": "ありがとー"}, 2: {"i": 2, "ch": "P", "cat": "chat", "ja": "本当？"},
+              3: {"i": 3, "ch": "P", "cat": "chat", "ja": "草"}}
+    outputs = [{"i": 1, "ko": "고마워~", "terms": [["ありがとー", "고마워~"]]}, {"i": 2, "ko": "정말?", "terms": []}, {"i": 3, "ko": "ㅋㅋ", "terms": []}]
+
+    rows, applied = assemble.assemble(inputs, [outputs], NO_RULES)
+
+    assert [r["translated"] for r in rows] == ["고마워ー", "정말？", "ㅋㅋ"]
+    assert rows[0]["terms"] == [["ありがとー", "고마워ー"]]
+    assert applied["signs kept as in the source"] == 2
+
+
 # --- the terms --------------------------------------------------------------------------------------------------------------
 
 

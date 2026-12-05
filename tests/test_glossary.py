@@ -185,7 +185,7 @@ TERMS = [
     (None, "コインランチャー", "코인 발사기", ("코인",), "confirmed"),
     (None, "迷妄ダスト", "미망의 먼지", ("먼지",), "confirmed"),
     (None, "フロストオーガ", "서리 오우거", ("서리",), "confirmed"),
-    (None, "遠天の神檻", "먼 하늘의 신단", ("신단",), "confirmed"),
+    ("遠天の神檻", "神檻", "먼 하늘의 신단", ("신단",), "confirmed"),
 ]
 SEASON_TERMS = {"S3": TERMS[:35], "S4": TERMS}
 MIGRATED = {"威咲|イサキ|いさき", "森癒", "鷹弓", "狼弓", "巨塔", "狂音", "響奏|協奏|きょうそう", "墓", "工場", "霧海", "珊瑚", "極限", "迷妄の森|迷森",
@@ -209,7 +209,7 @@ def test_the_shipped_terms_are_the_official_names_and_chat_forms_of_the_plan(sea
     assert got == SEASON_TERMS[season]
 
 
-@pytest.mark.parametrize("season, count", [("S3", 19), ("S4", 23)])
+@pytest.mark.parametrize("season, count", [("S3", 19), ("S4", 24)])
 def test_a_name_with_two_registers_is_a_term_and_no_longer_a_required_rule(season, count):
     g = shipped(season)
 
@@ -222,6 +222,32 @@ def test_season_1_keeps_its_own_rules_and_has_no_terms():
     g = shipped("S1")
 
     assert g.terms == () and len(g.required) == 16
+
+
+def found_in(season, ja, ko):
+    import translation_check as check
+
+    return check.check_lines([{"i": 1, "original": ja, "translated": ko}], shipped(season))
+
+
+def test_season_1_takes_거탑_for_the_tower_as_the_document_does():
+    g = shipped("S1")
+
+    assert [rule.ko for rule in g.required if rule.ja.pattern == "巨塔"] == ["거탑"]
+    assert "침식 거탑" in [rule.ko for rule in g.banned]
+    assert len(found_in("S1", "巨塔M6", "침식 거탑 M6")) == 1
+    assert found_in("S1", "巨塔M6", "거탑 M6") == []
+
+
+def test_the_full_name_of_the_season_4_raid_takes_the_official_name_and_its_short_form_the_chat_form():
+    assert found_in("S4", "遠天の神檻M6", "먼 하늘의 신단 M6") == []
+    assert len(found_in("S4", "遠天の神檻M6", "신단 M6")) == 1
+    assert found_in("S4", "神檻M6", "신단 M6") == []
+    assert not [t for t in shipped("S3").terms if t.official == "먼 하늘의 신단"]
+
+
+def test_the_season_4_place_of_the_data_table_is_required():
+    assert [rule.ko for rule in shipped("S4").required if rule.ja.pattern == "アステリア平原"] == ["아스테리아 평원"]
 
 
 @pytest.mark.parametrize("season", ["S3", "S4"])
