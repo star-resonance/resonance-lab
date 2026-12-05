@@ -1,6 +1,6 @@
 # Translation glossary — Japanese chat → Korean
 
-**Version:** 2.3.0 · **Season:** S3+S4 (2026-12)
+**Version:** 2.4.0 · **Season:** S3+S4 (2026-12)
 
 How Japanese *Blue Protocol: Star Resonance* chat is translated into Korean for resonance-lab's data. Read by people and given
 as the brief to translation agents. It holds terms and rules only — never chat lines (no data in git, `tests/test_docs.py`).
@@ -32,7 +32,7 @@ Season 1 translated them anyway (60 lines, the first batches did not skip them):
    Greetings and farewells → the Korean game-chat formula (안녕하세요, 수고하셨습니다, 잘 부탁드립니다).
 3. **Kept unchanged:** numbers, IDs, channel numbers (`48ch` → `48채널`, number kept), `@` `＠` `↑` `～`, Latin symbols (`M6`, `S3`, `NM`, `EH`, `BS`, `MS`,
    `k`, `T`/`H`/`D`, `PT`), kaomoji (copied as they are, kana, `・` and `ー` inside them included: item 9), placeholders `[이모지]` `[스티커]`.
-   Counts are written in Arabic numerals (一周 → 1회). The signs `ー` `〜` `～` `！` `？` and the marks `。` `、` `…` `・` `「」` follow item 9.
+   Counts are written in Arabic numerals (一周 → 1회). The signs `ー` `〜` `～` `！` `？` and the marks `。` `、` `…` `・` `･` `「」` follow item 9.
 4. **Slot notation stays as letters:** `@T1`, `@D2H1`, `T1H3D12`, `@TDDH` keep `T` `H` `D` and the numbers; words around them are translated
    (`@たくさん/いっぱい/沢山` → `@많이`, `@誰でも` → `@누구나`, `@T〆` → `@T 마감`, `自認D` → `딜러 자처`). The *word* DPS becomes 딜러 (`@DPS2` → `@딜러2`).
 5. **No Japanese left:** no kana, no kanji in the Korean. A katakana name that is not listed is transliterated by sound; a kanji term that is not listed
@@ -42,11 +42,16 @@ Season 1 translated them anyway (60 lines, the first batches did not skip them):
 8. **Typos of the poster are read correctly:** `MN` → `NM`; `NA始` → `NM 시작`.
 9. **Signs stay the source's.** A lengthening mark, a wave dash and an exclamation or question mark are kept as the Japanese writes them,
    never turned into `~` or `!`: `ありがとー` → `고마워ー` (never `고마워~`), `いくよ〜` → `가요〜`, `5～10人` → `5～10명`, `ありがとう！` → `고마워요！`,
-   `本当？` → `정말？`, `OK!` → `OK!`. `〜` `～` `~` are three signs, and `！` `？` keep their width. The `ー` inside a katakana word is no sign:
-   `サポーター` → `서포터`. A sign the Korean drops is a failure, and the Korean adds no `~` in a sign's place. A kaomoji is copied unchanged,
+   `本当？` → `정말？`, `OK!` → `OK!`. `〜` `～` `~` are three signs, and `！` `？` keep their width. The `ー` inside a katakana word is no sign
+   (`サポーター` → `서포터`), nor is the `ー` inside a word spelled in hiragana, which a hiragana after it shows (other than す, い, ん):
+   `げーむ` → `게임`, `ひーらーさん` → `힐러님`, `あっとまーく` → `앳마크`; the Korean is not made to carry it. A `ー` that ends a word is a sign
+   (`ありがとー`, `ねー`), and so is the stretched ending (`いきまーす` → `갈게요ー`, `はーい` → `네ー`). Known cost: a stretched sound with more
+   hiragana after it and no space (`ありがとーございます`) is not checked, and a hiragana loanword whose `ー` ends it or stands before
+   す, い, ん or a kanji (`ぷりーす`) is still read as a sign. A sign the Korean drops is a failure, and the Korean adds no `~` in a sign's place. A kaomoji is copied unchanged,
    kana inside it included. The marks follow: `。` `、` `…` `・` `「」` are kept as the Japanese writes them, never turned into `.` `,` `...`
    `·` or a quote: `今日は、いくよ` → `오늘은、가요` (never `오늘은, 가요`), `ありがとう。` → `고마워요。`, `えっと…` → `음…`,
-   `ネコ・イヌ` → `고양이・개`, `「いくよ」と言った` → `「가요」라고 했다`. A mark inside a kaomoji is the face's; a `.` or `,` between two digits
+   `ネコ・イヌ` → `고양이・개`, `「いくよ」と言った` → `「가요」라고 했다`. `･` (half width) is a mark of its own: `えっと･･` → `음･･` (never
+   `음..`). A mark inside a kaomoji is the face's; a `.` or `,` between two digits
    (`3.5`, `1,000`) is no mark. `translation_check.py` checks this (sign, punctuation, marks and kaomoji rules).
 
 ## 2a. Register: the official name or the players' form
@@ -331,6 +336,7 @@ Places, bosses and characters — transliterate by sound unless listed: 浮島 �
 
 | Version | Date | Change |
 |---|---|---|
+| 2.4.0 | 2026-12-05 | The ー inside a hiragana-spelled word is spelling, not a sign (item 9); the half-width ･ is a mark of its own, kept as written; checked by `translation_check.py`. |
 | 2.3.0 | 2026-12-05 | Marks stay the source's (section 2 item 9): 。 、 「」 … ・ are kept, never turned into . , " ... · ; Kade's decisions of 2026-12-05 moved out of section 7: P stays P, 新品 → 신품, 海 (+ number) → 바다, 金ウリボ → 금우리보 (section 5), bare フロスト → 프로스트 and 牙 alone → 이빨 (new rows of 4b, 鉄牙 → 무쇠 이빨 in 4a); checked by `translation_check.py`. |
 | 2.2.0 | 2026-12-05 | Signs stay the source's (section 2, new item 9): a lengthening ー or 〜/～ and ！/？ are kept, never turned into ~ or !; a kaomoji is copied unchanged, kana inside a copied kaomoji is not Japanese left. 遠天の神檻 is the official name (神檻 its short form, 신단) in `s4.json`; `s1.json` takes 거탑 for 巨塔 and bans 침식 거탑; アステリア平原 → 아스테리아 평원 (S4, section 4a); the 8 unconfirmed chat forms recounted, unchanged; open readings (P, 新品, 海 + number, 金ウリボ, 牙 alone, bare フロスト) in section 7. Checked by `translation_check.py`. |
 | 2.1.0 | 2026-12-05 | Register rule (new section 2a): a full official Japanese name → the client's Korean name, a short form → the players' chat form; new section 4b (38 names: the 14 conflicts of 2.0.0, the 8 other subclass lines, 16 dungeon and monster short forms; 30 confirmed in guild chat, 8 unconfirmed); `terms` in `s3.json`/`s4.json`, checked by `translation_check.py`; 巨塔 is 거탑 (was 침식 거탑); 환해 암초 지대; section 6's names are the client's (아이로나, 파파라). |
