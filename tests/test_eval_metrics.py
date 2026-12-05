@@ -354,3 +354,11 @@ def test_the_eval_set_tag_is_none_for_the_default_file_and_the_stem_otherwise():
     assert em.eval_set_tag(em.EVAL_DATASET_PATH) is None
     assert em.eval_set_tag("x/s4-eval-dataset.jsonl") == "s4-eval-dataset"
     assert em.eval_set_tag("x/s4.jsonl", default="x/s4.jsonl") is None
+
+
+@pytest.mark.parametrize("terms", [[{"accept": ["제타"]}], [{"ja": "ゼータ", "accept": "제타"}], {"ja": "ゼータ"}])
+def test_load_eval_dataset_refuses_malformed_terms_before_any_generation(tmp_path, terms):
+    path = tmp_path / "eval.jsonl"
+    path.write_text(json.dumps({"original": "ゼータ", "translated": "제타", "terms": terms}, ensure_ascii=False) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="line 1: 'terms'"):
+        em.load_eval_dataset(str(path))
