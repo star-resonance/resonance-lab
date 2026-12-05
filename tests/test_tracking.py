@@ -157,6 +157,42 @@ def test_the_prompt_fingerprint_changes_with_the_instruction_text(monkeypatch):
     assert tracking.prompt_fingerprint("hy", True)["prompt.sha256"] != first["prompt.sha256"]
 
 
+def test_the_fingerprints_of_styles_without_terms_keep_their_values():
+    assert {(style, reverse): tracking.prompt_fingerprint(style, reverse)["prompt.sha256"] for style, reverse in (
+        ("hy", False), ("hy", True), ("translategemma", False), ("translategemma", True))} == {
+        ("hy", False): "a59207cc3aaa2faddad6bbe26827c29edf819a5647d7726691a1da55640e7a4c",
+        ("hy", True): "6f1f164ed847ae1cbb6d1ebee61c6f414957e32a06fa3ab54b711f3051a29712",
+        ("translategemma", False): "1d78ae2128502f378915de5c304c34ffb4816776e2ed9bbbe533dbf86fcb3026",
+        ("translategemma", True): "502aeda17fab7b0e9ab81b0ae90fc5672ea6f33f0672aea33217afa025ade365",
+    }
+
+
+@pytest.mark.parametrize("name", ["_HY_TERM_HEAD", "_HY_TERM_LINE", "_HY_TERM_TAIL"])
+def test_the_hy_term_fingerprint_covers_the_terminology_template(monkeypatch, name):
+    import prompts
+
+    first = tracking.prompt_fingerprint("hy-term", False)["prompt.sha256"]
+    assert first != tracking.prompt_fingerprint("hy", False)["prompt.sha256"]
+    monkeypatch.setattr(prompts, name, getattr(prompts, name) + "x")
+    assert tracking.prompt_fingerprint("hy-term", False)["prompt.sha256"] != first
+
+
+def test_the_hy_term_fingerprint_covers_the_language_its_terminology_prompt_names(monkeypatch):
+    import prompts
+
+    first = tracking.prompt_fingerprint("hy-term", False)["prompt.sha256"]
+    monkeypatch.setitem(prompts.TERM_STYLES, "hy-term", "Japanese")
+    assert tracking.prompt_fingerprint("hy-term", False)["prompt.sha256"] != first
+
+
+def test_the_hints_glossary_hash_is_a_tag_when_the_manifest_has_hints():
+    hints = {"glossary": "s4.json", "glossary_sha256": "ab" * 32, "doc_version": "2.4.0", "cap": 5}
+    tags = tracking.prompt_fingerprint("hy-term", False, hints)
+    assert tags["prompt.hints_glossary_sha256"] == "ab" * 32
+    assert "prompt.hints_glossary_sha256" not in tracking.prompt_fingerprint("hy-term", False)
+    assert tracking.prompt_fingerprint("hy", False, None) == tracking.prompt_fingerprint("hy", False)
+
+
 def test_no_style_is_recorded_as_the_raw_line():
     assert tracking.prompt_fingerprint(None, False) == {"prompt.style": "none", "prompt.reverse": "false", "prompt.sha256": "none"}
 
