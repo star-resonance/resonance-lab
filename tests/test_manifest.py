@@ -183,3 +183,11 @@ def test_a_hints_block_is_recorded_only_when_there_is_one(tmp_path):
 
     assert "hints" not in plain
     assert hinted["hints"] == block and hinted["style"] == "hy-term"
+
+
+def test_any_of_several_styles_can_be_accepted(tmp_path):
+    data, _ = _write(tmp_path, style="hy-term")
+
+    assert manifest.require_for_style(data, ("hy", "hy-term"))["style"] == "hy-term"
+    with pytest.raises(ManifestError, match="hy-term"):
+        manifest.require_for_style(data, ("translategemma",))
