@@ -5,10 +5,11 @@ Two shapes are checked with the same rules. An agent's OUTPUT row is `{i, ko, te
 A line the agent flagged (`flag` = an English note on its doubt) is exempt from the glossary, number, sign, punctuation and kaomoji rules:
 the doubt is the report. Only the kana check applies to every line.
 
-Signs stay the source's (glossary section 2, item 9): a lengthening ー after hiragana or kanji, a wave dash 〜 ～ ~ and ！ ？ ! ? are kept as
-the Japanese writes them, never turned into ~ or ! (and a ~ in the Korean takes no sign's place). The marks 。 、 … ・ 「」 stay too, never
-turned into . , ... · or a quote (a . or , between two digits is no mark). A kaomoji is copied unchanged: kana inside a face copied from the
-source is not Japanese left, a face of the source that holds kana must be in the Korean as it is, and a mark inside a face is the face's.
+Signs stay the source's (glossary section 2, item 9): a lengthening ー after hiragana or kanji (not one spelling a hiragana word), a wave
+dash 〜 ～ ~ and ！ ？ ! ? are kept as the Japanese writes them, never turned into ~ or ! (and a ~ in the Korean takes no sign's place). The
+marks 。 、 … ・ ･ 「」 stay too, never turned into . , ... · .. or a quote (a . or , between two digits is no mark). A kaomoji is
+copied unchanged: kana inside a face copied from the source is not Japanese left, a face of the source that holds kana must be in the Korean
+as it is, and a mark inside a face is the face's.
 """
 
 import collections
@@ -22,11 +23,14 @@ JAPANESE = re.compile("[ぁ-ゟァ-ヺヽ-ヿㇰ-ㇿ一-鿿]")
 FULLWIDTH_DIGITS = str.maketrans("０１２３４５６７８９", "0123456789")
 SHOWN = 30  # ids listed in one "missing" line
 
-LENGTHENING = re.compile("(?<=[ぁ-ゟ一-鿿])ー")  # after hiragana (small kana too) or kanji; inside a katakana word it is no sign
+# A run of ー after hiragana (small kana too) or kanji, judged by what follows the whole run: a sign when no hiragana follows, or when the next
+# is す い ん (the stretched いきまーす はーい うーん); any other hiragana after it makes it the spelling of a hiragana word (げーむ, ひーらーさん),
+# which the Korean need not carry. Inside a katakana word it is no sign.
+LENGTHENING = re.compile("(?<=[ぁ-ゟ一-鿿])ー+(?!ー)(?:(?![ぁ-ゟ])|(?=[すいん]))")
 TILDES = "〜～~"  # U+301C, U+FF5E, U+007E: three different signs
 MARKS = (("！", "!"), ("？", "?"))  # (full width, half width)
 # The marks of the Japanese that stay as they are (glossary section 2, item 9), each with the forms agents turn it into.
-MARK_FORMS = (("、", (",",)), ("。", (".",)), ("…", ("...",)), ("・", ("·", "･")), ("「」", ('"', "'", "“", "”", "‘", "’", "『", "』")))
+MARK_FORMS = (("、", (",",)), ("。", (".",)), ("…", ("...",)), ("・", ("·", "･")), ("･", ("·", "・", "..")), ("「」", ('"', "'", "“", "”", "‘", "’", "『", "』")))
 DIGIT_SEPARATOR = re.compile(r"(?<=\d)[.,](?=\d)")  # 3.5, 1,000: no mark
 DOTS = re.compile(r"\.{3,}")
 KAOMOJI = re.compile(r"[ヽヾ]?[(（][^\s()（）]{2,15}[)）][ノﾉｼ]?")
@@ -116,7 +120,7 @@ def _has_form(form, text):
 
 
 def _marks_problems(i, ja, ko):
-    """Each mark of the Japanese (、 。 … ・ 「 」) is in the Korean, and the Korean has not turned it into a form the Japanese has not."""
+    """Each mark of the Japanese (、 。 … ・ ･ 「 」) is in the Korean, and the Korean has not turned it into a form the Japanese has not."""
     ja_text, ko_text = mark_text(ja), mark_text(ko)
     missing, added = [], []
     for marks, forms in MARK_FORMS:
