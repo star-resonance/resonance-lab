@@ -50,7 +50,7 @@ python scripts/translate_agents.py prepare  --season S2 --labels data/labeling/S
 One agent per batch, in parallel. Prompt:
 
 > You translate chat lines of the online game Blue Protocol: Star Resonance (Japanese server) into Korean for Korean players of the same game. The chat is from that game and is mostly about its content
-> (raids, dungeons, party recruitment with slot notation, boss and channel calls, raid mechanics). Read `<dir>/round1/brief.md` completely first: it is the glossary and the rules; use its Korean names exactly.
+> (raids, dungeons, party recruitment with slot notation, boss and channel calls, raid mechanics). Read `<dir>/round1/brief.md` completely first: it is the glossary and the rules; use its Korean names exactly, in the register of the Japanese (guide section 2a).
 > Translate every row of `<dir>/round1/in/<batch>.jsonl` and write `<dir>/round1/out/<batch>.jsonl`. When finished run `python scripts/translate_agents.py check --season S2 --round 1 --batch <batch>`
 > and fix every problem it lists. Report only: done, and the lines you flagged.
 
@@ -82,6 +82,7 @@ Loop `revise` -> agents (same prompt, the new `round<N>/brief.md`) -> `check` ->
 - **Kana punctuation counted as Japanese:** `・` (U+30FB) and `ー` are kaomoji, not Japanese; agents swapped them for other dots. The check allows them; `assemble` restores the source's `・`.
 - **A rule of the maintainer that was not applied:** "guild lines need no translation" -- the first batches translated them anyway, and the docs claimed otherwise. `prepare` now skips them by default; read `run.json` `counts.skipped` after prepare.
 - **Docs and data drift:** the glossary document, its JSON and the label map each carry the guide version they were written for; a test fails when they differ. Update all three together.
+- **The register of a name:** the official Korean name for a short Japanese chat form is wrong, and so is the chat form for a full official name (guide sections 2a and 4b; the check fails both as a register mismatch).
 - **Do not claim a gate passed that did not run** (CLAUDE.md): this runbook's checks are code checks plus an agent review of a sample, not a proof of translation quality.
 
 ## Files
