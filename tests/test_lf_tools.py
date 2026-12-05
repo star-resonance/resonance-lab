@@ -965,3 +965,17 @@ def test_eval_user_text_refuses_hints_for_a_template_without_a_terminology_promp
     entries = (glossary.HintEntry("ナッポ", "나뽀", "required", ("나뽀",), False),)
     with pytest.raises(ValueError, match="hy-term"):
         lf_tools.eval_user_text("gemma3", "ナッポどこ？", entries)
+
+
+def test_the_hint_split_report_scores_the_lines_with_hints_apart_from_the_rest():
+    import glossary
+
+    entries = (glossary.HintEntry("ナッポ", "나뽀", "required", ("나뽀",), False),)
+    samples = [{"original": "ナッポどこ？", "translated": "나뽀 어디?"}, {"original": "こんばんは", "translated": "안녕"},
+               {"original": "おはよう", "translated": "좋은 아침"}]
+    predictions = ["나뽀 어디?", "안녕", "아침"]
+
+    text = lf_tools.hint_split_report(samples, predictions, predictions, entries)
+
+    assert "Lines with a term hint: 1 of 3" in text
+    assert "with hints" in text and "without hints" in text and "chrF" in text
