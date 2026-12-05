@@ -89,7 +89,8 @@ def test_the_translation_glossary_says_signs_stay_the_source_s_with_made_up_exam
     for example in ("`ありがとー` → `고마워ー`", "`いくよ〜` → `가요〜`", "`5～10人` → `5～10명`", "`ありがとう！` → `고마워요！`", "`本当？` → `정말？`",
                     "`OK!` → `OK!`", "`サポーター` → `서포터`"):
         assert example in item, example
-    assert "## 2. Style rules" in translation_assemble.build_brief(text, round_no=1)
+    brief = translation_assemble.build_brief(text, round_no=1)
+    assert "## 2. Style rules" in brief and "`げーむ` → `게임`" in brief
 
 
 def section(text, number):
@@ -103,12 +104,15 @@ def test_the_translation_glossary_says_marks_stay_the_source_s_with_made_up_exam
     style = section(text, "2.")
     item = style.split("\n9. ", 1)[1]
 
-    assert re.search(r"^\*\*Version:\*\* 2\.3\.0 ", text, re.M) and re.search(r"^\| 2\.3\.0 \| ", text, re.M)
+    assert re.search(r"^\*\*Version:\*\* 2\.4\.0 ", text, re.M)
+    assert all(re.search(rf"^\| {v} \| ", text, re.M) for v in (r"2\.4\.0", r"2\.3\.0", r"2\.2\.0"))
     assert item.startswith("**Signs stay the source's.**")
     for example in ("`今日は、いくよ` → `오늘은、가요`", "`ありがとう。` → `고마워요。`", "`えっと…` → `음…`", "`ネコ・イヌ` → `고양이・개`",
-                    "`「いくよ」と言った` → `「가요」라고 했다`"):
+                    "`「いくよ」と言った` → `「가요」라고 했다`", "`ありがとー` → `고마워ー`", "`げーむ` → `게임`", "`いきまーす` → `갈게요ー`",
+                    "`えっと･･` → `음･･`"):
         assert example in item, example
-    assert "## 2. Style rules" in translation_assemble.build_brief(text, round_no=1)
+    brief = translation_assemble.build_brief(text, round_no=1)
+    assert "## 2. Style rules" in brief and "`げーむ` → `게임`" in brief and "`えっと･･` → `음･･`" in brief
 
 
 def test_the_maintainers_readings_of_2026_12_05_left_the_open_questions():

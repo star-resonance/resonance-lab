@@ -2,7 +2,7 @@
  "description": "The translation glossary as data, for translation_check.py / translation_assemble.py. docs/translation-glossary.md is the human version; tests/test_glossary.py keeps the two in step (doc_version, every official Korean name appears in the document). `required`: a line whose Japanese matches `ja` (and not `unless`) must hold `ko` unless it is flagged. `banned`: `ko` must not appear (only when the Japanese matches `when`, if given). `fixes`: a deterministic replacement of a rendering the first pass got wrong (when the Japanese matches `when` and not `unless`). `terms`: a name in two registers, the client's `official` Korean name and the players' `chat` forms (guide sections 2a and 4b): a line whose Japanese matches `ja_official` must hold `official`; a `ja_chat` match (in the Japanese without its official names) must hold one of `chat` (in the Korean without any official name); the other register's form is a register mismatch. `status: unconfirmed` = the chat form is the S1 form, not yet seen in guild chat.",
  "version": 1,
  "season": "S3",
- "doc_version": "2.3.0",
+ "doc_version": "2.4.0",
  "required": [
   {
    "ja": "幻夢",

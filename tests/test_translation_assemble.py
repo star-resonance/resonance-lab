@@ -308,3 +308,53 @@ def test_assemble_keeps_the_marks_in_the_text_and_in_the_terms_and_counts_the_li
     assert [r["translated"] for r in rows] == ["오늘은、 가요", "고마워요。", "고마워ー", "ㅋㅋ"]
     assert rows[0]["terms"] == [["今日は、いくよ", "오늘은、 가요"]]
     assert applied["marks kept as in the source"] == 2 and applied["signs kept as in the source"] == 1
+
+
+# --- a ー inside a hiragana-spelled word is spelling; ･ is a mark of its own (plan DATA-1e, group I) -----------------------------
+
+
+@pytest.mark.parametrize("ja, ko, want", [
+    ("げーむ", "게~임", None),  # spelling only: no sign, the tilde is not this rule's
+    ("げーむしよう、ありがとー", "게임 하자、고마워~", "게임 하자、고마워ー"),  # only the sign's tilde
+    ("いきまーす", "갈게요~", "갈게요ー"),
+    ("げーむ", "게ー임", None),
+])
+def test_a_spelling_long_vowel_mark_is_no_sign_to_put_back(ja, ko, want):
+    import translation_check as check
+
+    got = assemble.keep_source_signs(ja, ko)
+    assert got == (want or ko)
+    assert assemble.keep_source_signs(ja, got) == got
+    if want:
+        assert check.check_lines([{"i": 1, "original": ja, "translated": got}], NO_RULES) == []
+
+
+HALF_WIDTH_DOTS = [
+    ("えっと･･", "음..", "음･･"),
+    ("えっと･･･", "음...", "음･･･"),
+    ("A･･B･･", "a..b..", "a･･b･･"),
+    ("A･･B", "a..b..", None),  # the runs differ
+    ("A･･B", "a･･b..", None),  # the Korean already has a ･: left to the check
+    ("えっと･･", "Lv.2 음..", None),  # another dot
+    ("えっと･･。", "음..", None),  # a 。 is not a dot: which one the dots are is not known
+    ("ネコ・イヌ", "고양이..개", None),  # the full-width dot is not this rewrite's
+    ("えっと･･(^.^)", "음.. (^.^)", "음･･ (^.^)"),  # a face keeps its dot
+]
+
+
+@pytest.mark.parametrize("ja, ko, want", HALF_WIDTH_DOTS)
+def test_dots_for_the_half_width_middle_dot_are_put_back_exactly_or_not_at_all(ja, ko, want):
+    import translation_check as check
+
+    got = assemble.keep_source_marks(ja, ko)
+    assert got == (want or ko)
+    assert assemble.keep_source_marks(ja, got) == got
+    if want:
+        assert check.check_lines([{"i": 1, "original": ja, "translated": got}], NO_RULES) == []
+
+
+def test_apply_fixes_keeps_the_half_width_middle_dot_and_still_restores_the_full_width_one():
+    assert assemble.apply_fixes("えっと･･", "음..", [], NO_RULES) == ("음･･", [], ["marks kept as in the source"])
+    assert assemble.apply_fixes("えっと･･", "음..", [["えっと･･", "음.."]], NO_RULES)[1] == [["えっと･･", "음･･"]]
+    ko, _, applied = assemble.apply_fixes("ネコ・イヌ", "고양이･개", [], NO_RULES)
+    assert ko == "고양이・개" and applied == ["restored ・ of the source"]
