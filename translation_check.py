@@ -44,7 +44,10 @@ STAGE_NAMES = (("ティナ", "티나"), ("ナッポ", "나뽀"))
 STAGE = "[MＭ][0-9０-９]+"
 SPACE = "[ 　]+"
 FULLWIDTH_ALNUM = re.compile("[０-９Ａ-Ｚａ-ｚ]")
-FACE_LETTERS = re.compile(r"ｍ[(（][^()（）]{1,15}[)）]ｍ|ｏｒｚ|ＯＲＺ|ＯＴＬ|ｏｔｌ")  # faces whose letters stand outside the brackets
+# The letters of a face that `face_matches` does not cover: outside the brackets (ｍ(_ _)ｍ, ｏｒｚ), between two middle dots
+# (・ｘ・, with or without brackets) and a thumbs-up right after a face's closing bracket (('ω')ｂ, ・Д・]ｂ): one letter, with no letter or
+# digit before the bracket or after the letter (so the slot of (＾ｏ＾)Ｄ２ is still ASCII).
+FACE_LETTERS = re.compile(r"ｍ[(（][^()（）]{1,15}[)）]ｍ|ｏｒｚ|ＯＲＺ|ＯＴＬ|ｏｔｌ|[・･][ａ-ｚＡ-Ｚ][・･]|(?<!\w)[)）\]］][ａ-ｚＡ-Ｚ](?!\w)")
 NOT_A_FACE_SYMBOL = re.compile("[A-Za-z0-9０-９Ａ-Ｚａ-ｚ가-힣ぁ-ゟァ-ヺーｦ-ﾟ、。，．！？…・()（）ヽヾノﾉｼ]")
 
 
@@ -163,15 +166,18 @@ def _stage_problems(i, ja, ko):
             f"{ja[:40]!r} -> {ko[:50]!r}" for korean, side in glued_stages(ja, ko)]
 
 
-def copied_face_letters(ja, ko):
-    """The faces of `ko` whose letters stand outside the brackets (ｍ(_ _)ｍ, ｏｒｚ), when the source has them as they are."""
-    return [m.group() for m in FACE_LETTERS.finditer(ko) if m.group() in ja]
+def face_spans(ja, ko):
+    """The (start, end) spans of `ko` that keep their own width: its faces (`face_matches`), and the face letters (`FACE_LETTERS`) the
+    source has as they are."""
+    return ([m.span() for m in face_matches(ko)]
+            + [m.span() for m in FACE_LETTERS.finditer(ko) if m.group() in ja])
 
 
 def _width_problems(i, ja, ko):
-    """The Korean writes digits and Latin letters in ASCII (Ｍ１４ -> M14); a face keeps its own characters, and so does a face
-    of the source whose letters stand outside its brackets (ｍ(_ _)ｍ, ｏｒｚ)."""
-    wide = sorted(set(FULLWIDTH_ALNUM.findall(_blank(ko, faces(ko) + copied_face_letters(ja, ko)))))
+    """The Korean writes digits and Latin letters in ASCII (Ｍ１４ -> M14); a face keeps its own characters, and so do the letters of a
+    face of the source that stand outside its brackets, between its middle dots or right after it (`face_spans`)."""
+    kept = {n for start, end in face_spans(ja, ko) for n in range(start, end)}
+    wide = sorted({c for n, c in enumerate(ko) if n not in kept and FULLWIDTH_ALNUM.match(c)})
     if not wide:
         return []
     return [f"i={i}: full-width {''.join(wide)} in the Korean (digits and Latin letters are written in ASCII): {ja[:40]!r} -> {ko[:50]!r}"]
