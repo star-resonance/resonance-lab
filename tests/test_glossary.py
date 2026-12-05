@@ -51,6 +51,45 @@ def test_a_malformed_glossary_says_what_is_wrong(tmp_path, fields, message):
         glossary.load_glossary(write(tmp_path, **fields))
 
 
+# --- terms: the official name and the players' chat form --------------------------------------------------------------------
+
+
+def test_a_term_loads_the_official_name_the_chat_forms_and_both_japanese_patterns(tmp_path):
+    path = write(tmp_path, terms=[{"ja_official": "威咲型", "ja_chat": "威咲|イサキ", "official": "숲의 심판 계열", "chat": ["심판"]}])
+
+    term = glossary.load_glossary(path).terms[0]
+
+    assert term.official == "숲의 심판 계열" and term.chat == ("심판",) and term.status == "confirmed"
+    assert term.ja_official.search("威咲型") and term.ja_chat.search("イサキ")
+
+
+def test_a_term_can_be_unconfirmed_and_a_file_without_terms_has_none(tmp_path):
+    term = {"ja_official": "狼弓型", "ja_chat": "狼弓", "official": "야수 조련사 계열", "chat": ["늑대활"], "status": "unconfirmed"}
+
+    assert glossary.load_glossary(write(tmp_path, terms=[term])).terms[0].status == "unconfirmed"
+    assert glossary.load_glossary(write(tmp_path)).terms == ()
+
+
+TERM = {"ja_official": "威咲型", "ja_chat": "威咲", "official": "숲의 심판 계열", "chat": ["심판"]}
+
+
+@pytest.mark.parametrize("change, message", [
+    ({"ja_official": None, "ja_chat": None}, "ja_official"),
+    ({"chat": None}, "chat"),
+    ({"official": None}, "official"),
+    ({"official": "심판"}, "same"),
+    ({"status": "maybe"}, "status"),
+    ({"chat": "심판"}, "chat"),
+    ({"ja_chat": "("}, "terms"),
+])
+def test_a_malformed_term_says_what_is_wrong(tmp_path, change, message):
+    term = {key: value for key, value in {**TERM, **change}.items() if value is not None}
+
+    with pytest.raises(GlossaryError, match=message) as error:
+        glossary.load_glossary(write(tmp_path, terms=[term]))
+    assert "t.json" in str(error.value) and "terms[0]" in str(error.value)
+
+
 # --- the document's version ------------------------------------------------------------------------------------------------
 
 
