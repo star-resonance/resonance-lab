@@ -194,3 +194,10 @@ def test_check_fails_when_the_files_are_missing(tmp_path):
 def test_the_committed_files_pass_check():
     assert export_hint_table.main(["--glossary", S4, "--out", HINT_DIR, "--check"]) == 0
     assert os.path.relpath(HINT_DIR, BASE_DIR) == os.path.join("configs", "hints")
+
+
+def test_a_glossary_whose_forms_clash_is_refused_with_a_message(tmp_path, capsys):
+    source = tmp_path / "s9.json"
+    _write(source, {**FIXTURE, "required": [{"ja": "月影", "ko": "달그림자"}]})
+    assert export_hint_table.main(["--glossary", str(source), "--out", str(tmp_path / "hints")]) == 1
+    assert "月影" in capsys.readouterr().out and not (tmp_path / "hints").exists()
