@@ -1,13 +1,13 @@
 # Translation glossary — Japanese chat → Korean
 
-**Version:** 1.0.1 · **Season:** S1 (2026-10)
+**Version:** 2.0.0 · **Season:** S3+S4 (2026-12)
 
 How Japanese *Blue Protocol: Star Resonance* chat is translated into Korean for resonance-lab's data. Read by people and given
 as the brief to translation agents. It holds terms and rules only — never chat lines (no data in git, `tests/test_docs.py`).
 
 **Authority** — when two entries disagree, the higher one wins:
 
-1. **Official** — the game's own Korean names, supplied by the maintainer. Never varied, never abbreviated.
+1. **Official** — the game's own Korean names, supplied by the maintainer (or the S4 client names, section 4a). Never varied, never abbreviated.
 2. **Maintainer-fixed** — decided by the maintainer for the app's Korean players.
 3. **Convention** — decided while translating season 1; stable, but open to change (a changelog row says when).
 4. **Observed** — the generated table at the end: what the first pass used, with counts. A guess until promoted.
@@ -98,6 +98,62 @@ Short forms seen in chat:
 | 환해 암초 | 珊瑚岩の谷, 珊瑚, 珊瑚岩; nickname ナッポ → 나뽀 (ナッポM6 → 나뽀 M6) |
 
 Plain `티나` is the character / Imagine ティナ (`T1:ティナアル`, `ティナ5凸`, `ティナしかない`).
+
+## 4a. Official: season 4 client names (and what S3 used)
+
+These names are the Korean text of the season 4 game client, looked up in a third-party extract of its data table (not part of this
+repository; names only). Where they and sections 3, 4 or 6 name the same thing, this table wins: e.g. プレデター is 포식 거미게, not 프레데터.
+`enforced in` says which season's glossary file (`configs/glossary/s3.json`, `s4.json`) requires the name; `not enforced` rows are
+the official name all the same, only not checked (an ordinary word, or a short name that also occurs inside other words).
+
+| Japanese | Korean | enforced in |
+|---|---|---|
+| ティナ | 티나 | S3, S4 |
+| ナッポ | 나뽀 | S3, S4 |
+| 銀ナッポ | 나뽀・은빛 | S3, S4 |
+| 金ナッポ | 나뽀・금빛 | S3, S4 |
+| ウリボ | 우리보 | S3, S4 |
+| 珊瑚岩の谷 (珊瑚) | 환해 암초 지대 | S3, S4 |
+| プレデター | 포식 거미게 | S3, S4 |
+| デンヴェル | 덴벨 | S3, S4 |
+| ファルファラ | 파파라 | S3, S4 |
+| アルーナ | 아이로나 | S3, S4 |
+| アンコール | 앵콜 | S3, S4 |
+| デバフ | 디버프 | S3, S4 |
+| クロックゲイザー | 공허 감시자 | S3, S4 |
+| チェイスゲーム | 신비한 술래잡기 | S3, S4 |
+| 峠の牙 | 산등엄니 | S3, S4 |
+| スターリー島 | 유성도 | S3, S4 |
+| ファントムダッシュ | 환영 돌진 | S3, S4 |
+| エモート | 감정 액션 | S3, S4 |
+| レグディニス遺跡46層 | 시디문 유적 46층 | S3, S4 |
+| コインランチャー | 코인 발사기 | S3, S4 |
+| 武器スキン | 무기 스킨 | S3, S4 |
+| 迷妄ダスト | 미망의 먼지 | S3, S4 |
+| エリア名声 | 지역 명성 | S3, S4 |
+| フレイムオーガ | 화염 오우거 | S3, S4 |
+| ブラッドバウル | 흡혈 모구 | S3, S4 |
+| 機械化工場 | 기계화 처리소 | S3, S4 (the `工場` rule) |
+| 迷妄の森 | 미망의 숲 | S3, S4 (the S1 rule) |
+| ラプシス | 라프시스 | S4 |
+| ゴブリン衛士 | 고블린 호위병 | S4 |
+| エビキノコ | 새우버섯 | S4 |
+| サンダーオーガ | 번개 오우거 | S4 |
+| フロストオーガ | 서리 오우거 | S4 |
+| 遠天の神檻 | 먼 하늘의 신단 | S4 |
+| ミーン | 민 | not enforced |
+| トロール | 트롤 | not enforced |
+| スターリー | 유성 | not enforced |
+| 回復力 | 치료 강도 | not enforced |
+| 山賊 | 산적 | not enforced |
+| キノコ | 버섯 | not enforced |
+
+**Not used yet (open, for the maintainer):** the client names some things differently from sections 3 and 4, and the doubt is whether
+chat means the same thing. Until answered, sections 3 and 4 stand and the S3/S4 rules keep them:
+the class files' talent lines (狼弓型 야수 조련사 계열, 鷹弓型 맹금 조련사 계열, 霜天型 레이 계열, 氷牙型 스피어 계열, 月影型 월광의 낫 계열,
+剛身型 암석 방패 계열, 光砕型 신성한 방패 계열, 光盾型 광휘의 축복 계열, 威咲型 숲의 심판 계열, 森癒型 숲의 치유 계열) against the subclass
+names of section 3; 蝕・巨塔の遺跡 침식・거탑 유적 and 巨塔の遺跡 거탑 유적 against 巨塔 → 침식 거탑; 蝕・ティナの精神領域 침식・티나의 정신 세계
+against 침식 티나; 護符 탈리스만 against 부적; ムーク 몽둥이 무크 (one monster) against 무크.
 
 ## 5. Maintainer-fixed
 
@@ -190,6 +246,7 @@ official), バジ → 바지, プレデター → 프레데터, クロックゲ�
 
 | Version | Date | Change |
 |---|---|---|
+| 2.0.0 | 2026-12-05 | S4 official client names (new section 4a); S3 and S4 glossaries (`configs/glossary/s3.json`, `s4.json`); 珊瑚 is 환해 암초 지대. |
 | 1.0.1 | 2026-10-06 | Corrected the guild note: season 1 did translate the 60 guild lines (the doc said they were skipped); the tooling skips them by default. Rules now also live in `configs/glossary/s1.json`. |
 | 1.0.0 | 2026-10-05 | First versioned glossary. Official classes and content names from the maintainer; 継 → 계속 (was 계승); dungeon short forms use the full official names; 2,169 non-guild lines translated with it (0 violations of the strict check). |
 
