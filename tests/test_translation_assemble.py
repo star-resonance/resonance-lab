@@ -334,6 +334,7 @@ HALF_WIDTH_DOTS = [
     ("えっと･･･", "음...", "음･･･"),
     ("A･･B･･", "a..b..", "a･･b･･"),
     ("A･･B", "a..b..", None),  # the runs differ
+    ("A･･B", "a･･b..", None),  # the Korean already has a ･: left to the check
     ("えっと･･", "Lv.2 음..", None),  # another dot
     ("えっと･･。", "음..", None),  # a 。 is not a dot: which one the dots are is not known
     ("ネコ・イヌ", "고양이..개", None),  # the full-width dot is not this rewrite's
