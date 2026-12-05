@@ -299,7 +299,11 @@ def test_the_long_vowel_mark_inside_a_katakana_word_is_no_sign(ja, ko):
 
 @pytest.mark.parametrize("text, matches", [
     ("ねー", True), ("了解ー", True), ("っー", True), ("ぁー", True),
+    ("ねーー", True), ("ねー！", True), ("ねーA", True), ("ねー、", True), ("ねーバグ", True), ("もみじー前", True),
+    ("いきまーす", True), ("はーい", True), ("うーん", True),
     ("ケー", False), ("ッー", False), ("ツッー", False), ("Aー", False), ("1ー", False), ("ねｰ", False),
+    ("げーむ", False), ("げーーむ", False), ("ひーらーさん", False), ("あっとまーく", False), ("おっけーです", False),
+    ("ありがとーございます", False),
 ])
 def test_a_lengthening_mark_follows_a_hiragana_or_a_kanji(text, matches):
     assert bool(check.LENGTHENING.search(text)) == matches
@@ -463,3 +467,55 @@ def test_a_marks_problem_starts_with_its_id_and_is_no_old_kind(ja, ko):
 @pytest.mark.parametrize("ja, ko", [("ありがとう。", "고마워요."), ("ありがとう。", "고마워요。"), ("今日は、いくよ", "오늘은, 가요"), ("今日は、いくよ", "오늘은、가요")])
 def test_final_lines_get_the_same_marks_check(ja, ko):
     assert check.check_lines([{"i": 1, "original": ja, "translated": ko}], GLOSSARY) == one(ja, ko)
+
+
+# --- a ー inside a hiragana-spelled word is spelling; ･ is a mark of its own (plan DATA-1e, group H) -----------------------------
+
+
+@pytest.mark.parametrize("ja, ko", [("げーむしよう", "게임 하자"), ("げーむしよう", "게ー임 하자"), ("ひーらーさん募集", "힐러님 모집")])
+def test_a_long_vowel_mark_spelling_a_hiragana_word_is_not_forced_into_the_korean(ja, ko):
+    assert one(ja, ko) == []
+
+
+@pytest.mark.parametrize("ja, ko", [("いきまーす", "갈게요"), ("はーい", "네"), ("うーん", "음")])
+def test_a_stretched_ending_before_su_i_n_stays_a_sign(ja, ko):
+    (found,) = one(ja, ko)
+    assert "sign mismatch" in found and "ー" in found
+    assert one(ja, ko + "ー") == []
+    (found,) = one(ja, ko + "~")
+    assert "ー" in found and "~" in found
+
+
+def test_a_word_end_sign_next_to_a_spelling_mark_is_still_required():
+    assert len(one("げーむしてるよー", "게임 하고 있어")) == 1
+    assert one("げーむしてるよー", "게임 하고 있어ー") == []
+
+
+@pytest.mark.parametrize("ko, bad, named", [
+    ("음･･ 가요", False, ()), ("음.. 가요", True, ("missing ･", "added ..")), ("음・・ 가요", True, ("added ・",)),
+    ("음… 가요", True, ("missing ･",)),
+])
+def test_the_half_width_middle_dot_is_a_mark_of_its_own(ko, bad, named):
+    found = one("えっと･･いくよ", ko)
+
+    if bad:
+        assert all(part in marks_problem(found) for part in named), found
+    else:
+        assert found == []
+
+
+def test_the_half_width_middle_dot_is_exempt_when_flagged_and_inside_a_face():
+    assert one("えっと･･", "음..", flag="unsure") == []
+    assert one("お疲れ(･ω･)", "수고(･ω･)") == []
+    marks_problem(one("A・B", "A･B"))
+
+
+@pytest.mark.parametrize("ja, ko", [("いきまーす", "갈게요"), ("いきまーす", "갈게요~"), ("はーい", "네"), ("うーん", "음~"),
+                                    ("げーむしてるよー", "게임 하고 있어"), ("えっと･･いくよ", "음.. 가요"), ("えっと･･いくよ", "음・・ 가요"),
+                                    ("えっと･･いくよ", "음… 가요")])
+def test_a_midword_or_half_width_dot_problem_starts_with_its_id_and_is_no_old_kind(ja, ko):
+    found = one(ja, ko)
+    assert found
+    for p in found:
+        assert re.match(r"^i=\d+:", p)
+        assert not any(old in p for old in ("register mismatch", "but the Korean has no", ": contains '"))
