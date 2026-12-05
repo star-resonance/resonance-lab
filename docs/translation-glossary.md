@@ -1,6 +1,6 @@
 # Translation glossary — Japanese chat → Korean
 
-**Version:** 2.1.0 · **Season:** S3+S4 (2026-12)
+**Version:** 2.2.0 · **Season:** S3+S4 (2026-12)
 
 How Japanese *Blue Protocol: Star Resonance* chat is translated into Korean for resonance-lab's data. Read by people and given
 as the brief to translation agents. It holds terms and rules only — never chat lines (no data in git, `tests/test_docs.py`).
@@ -31,7 +31,8 @@ Season 1 translated them anyway (60 lines, the first batches did not skip them):
 2. **Laughter and reactions:** `ｗ` `w` `草` `笑` → `ㅋㅋ` (as many as the source suggests); `泣` → `ㅠㅠ`; short reactions (すご, えぐ, やば) → 대박, 미쳤다, 헐…
    Greetings and farewells → the Korean game-chat formula (안녕하세요, 수고하셨습니다, 잘 부탁드립니다).
 3. **Kept unchanged:** numbers, IDs, channel numbers (`48ch` → `48채널`, number kept), `@` `＠` `↑` `～`, Latin symbols (`M6`, `S3`, `NM`, `EH`, `BS`, `MS`,
-   `k`, `T`/`H`/`D`, `PT`), kaomoji (including `・` and `ー` inside them), placeholders `[이모지]` `[스티커]`. Counts are written in Arabic numerals (一周 → 1회).
+   `k`, `T`/`H`/`D`, `PT`), kaomoji (copied as they are, kana, `・` and `ー` inside them included: item 9), placeholders `[이모지]` `[스티커]`.
+   Counts are written in Arabic numerals (一周 → 1회). The signs `ー` `〜` `～` `！` `？` follow item 9.
 4. **Slot notation stays as letters:** `@T1`, `@D2H1`, `T1H3D12`, `@TDDH` keep `T` `H` `D` and the numbers; words around them are translated
    (`@たくさん/いっぱい/沢山` → `@많이`, `@誰でも` → `@누구나`, `@T〆` → `@T 마감`, `自認D` → `딜러 자처`). The *word* DPS becomes 딜러 (`@DPS2` → `@딜러2`).
 5. **No Japanese left:** no kana, no kanji in the Korean. A katakana name that is not listed is transliterated by sound; a kanji term that is not listed
@@ -39,6 +40,11 @@ Season 1 translated them anyway (60 lines, the first batches did not skip them):
 6. **Nothing to translate** (symbols, emoticons, Latin letters, numbers only) → copied unchanged.
 7. **Garbled, cut off or ambiguous** → best reading plus a short English `flag`; never skip a line.
 8. **Typos of the poster are read correctly:** `MN` → `NM`; `NA始` → `NM 시작`.
+9. **Signs stay the source's.** A lengthening mark, a wave dash and an exclamation or question mark are kept as the Japanese writes them,
+   never turned into `~` or `!`: `ありがとー` → `고마워ー` (never `고마워~`), `いくよ〜` → `가요〜`, `5～10人` → `5～10명`, `ありがとう！` → `고마워요！`,
+   `本当？` → `정말？`, `OK!` → `OK!`. `〜` `～` `~` are three signs, and `！` `？` keep their width. The `ー` inside a katakana word is no sign:
+   `サポーター` → `서포터`. A sign the Korean drops is a failure, and the Korean adds no `~` in a sign's place. A kaomoji is copied unchanged,
+   kana inside it included. `translation_check.py` checks this (sign, punctuation and kaomoji rules).
 
 ## 2a. Register: the official name or the players' form
 
@@ -155,6 +161,7 @@ the official name all the same, only not checked (an ordinary word, or a short n
 | サンダーオーガ | 번개 오우거 | S4 |
 | フロストオーガ | 서리 오우거 | S4 (a term, section 4b) |
 | 遠天の神檻 | 먼 하늘의 신단 | S4 (a term, section 4b) |
+| アステリア平原 | 아스테리아 평원 | S4 |
 | ミーン | 민 | not enforced |
 | トロール | 트롤 | not enforced |
 | スターリー | 유성 | not enforced |
@@ -213,10 +220,10 @@ twice the official name's. `—` = the Japanese is one word in both registers: t
 | — | 코인 발사기 | コインランチャー | 코인 | **코인** 발사기; also an ordinary word | 5/12 / 0/0 | confirmed |
 | — | 미망의 먼지 | 迷妄ダスト | 먼지 | 미망의 **먼지**; also an ordinary word | 6/7 / 0/0 | confirmed |
 | — (S4 only) | 서리 오우거 | フロストオーガ | 서리 | **서리** 오우거; also an ordinary word | 23/26 / 2/2 | confirmed |
-| — (S4 only) | 먼 하늘의 신단 | 遠天の神檻 | 신단 | 먼 하늘의 **신단** | 7/7 / 1/1 | confirmed |
+| 遠天の神檻 (S4 only) | 먼 하늘의 신단 | 神檻 | 신단 | 먼 하늘의 **신단** | 7/7 / 1/1 | confirmed |
 
 The 8 unconfirmed chat forms (狼弓, 霜天, 氷牙, 剛身, 光砕, the ティナ dungeon, 護符, 珊瑚) are the S1 forms, used as listed until a
-season's guild chat confirms or replaces them (DATA-1b counts them). A chat form that is also an ordinary word may make the check fire
+season's guild chat confirms or replaces them (recounted for 2.2.0, 2026-12-05, on the same 30,888 rows: no change, none reaches 5 rows). A chat form that is also an ordinary word may make the check fire
 outside the name: flag such a line.
 
 ## 5. Maintainer-fixed
@@ -292,7 +299,12 @@ Places, bosses and characters — transliterate by sound unless listed: 浮島 �
 | 遺跡 alone | 유적 | Does a bare 遺跡 in a dungeon list mean the tower (거탑, section 4b; 遺跡46F kept as 유적)? |
 | 開拓局 | 개척국 | The glossary only has 開拓; is 개척국 right? |
 | 放置若葉 | 방치 새싹 | Official wording? |
-| フロスト, オラクル alone | expanded to the class name | Is the short form a known 별명? |
+| フロスト, オラクル alone | expanded to the class name | Is the short form a known 별명? The data table has no class short form (フロストオーガ is 서리 오우거); bare フロスト: S3 16 lines, S4 2. |
+| P alone | the agent's reading | Pass or party? S3 17 lines, S4 1. |
+| 新品 | 새거 or 풀피 | New gear or full health? S3 1 line, S4 4. |
+| 海 + number | the agent's reading | The sea map or an overseas server? S3 2 lines. |
+| 金ウリボ | the agent's reading | The data table has two words for its gold (우리보・금빛, 황금 돼지): which one? S4 2 lines. |
+| 牙 alone | the agent's reading | 峠の牙 is 산등엄니; is a bare 牙 the same boss? Guild chat has 산등엄니 1 row, 엄니 2: no chat form. S3 2 lines. |
 | もり, なっぽ in hiragana | 미망의 숲, 나뽀 | Right reading? |
 | 継続 vs 継 | 継続 → 계속 | Always the raid stage? |
 | Guild names | transliterated | Keep, or leave guild lines untranslated entirely? |
@@ -310,6 +322,7 @@ Places, bosses and characters — transliterate by sound unless listed: 浮島 �
 
 | Version | Date | Change |
 |---|---|---|
+| 2.2.0 | 2026-12-05 | Signs stay the source's (section 2, new item 9): a lengthening ー or 〜/～ and ！/？ are kept, never turned into ~ or !; a kaomoji is copied unchanged, kana inside a copied kaomoji is not Japanese left. 遠天の神檻 is the official name (神檻 its short form, 신단) in `s4.json`; `s1.json` takes 거탑 for 巨塔 and bans 침식 거탑; アステリア平原 → 아스테리아 평원 (S4, section 4a); the 8 unconfirmed chat forms recounted, unchanged; open readings (P, 新品, 海 + number, 金ウリボ, 牙 alone, bare フロスト) in section 7. Checked by `translation_check.py`. |
 | 2.1.0 | 2026-12-05 | Register rule (new section 2a): a full official Japanese name → the client's Korean name, a short form → the players' chat form; new section 4b (38 names: the 14 conflicts of 2.0.0, the 8 other subclass lines, 16 dungeon and monster short forms; 30 confirmed in guild chat, 8 unconfirmed); `terms` in `s3.json`/`s4.json`, checked by `translation_check.py`; 巨塔 is 거탑 (was 침식 거탑); 환해 암초 지대; section 6's names are the client's (아이로나, 파파라). |
 | 2.0.0 | 2026-12-05 | S4 official client names (new section 4a); S3 and S4 glossaries (`configs/glossary/s3.json`, `s4.json`); 珊瑚 is 환해 암초 지대. |
 | 1.0.1 | 2026-10-06 | Corrected the guild note: season 1 did translate the 60 guild lines (the doc said they were skipped); the tooling skips them by default. Rules now also live in `configs/glossary/s1.json`. |
