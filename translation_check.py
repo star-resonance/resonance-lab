@@ -45,9 +45,9 @@ STAGE = "[MＭ][0-9０-９]+"
 SPACE = "[ 　]+"
 FULLWIDTH_ALNUM = re.compile("[０-９Ａ-Ｚａ-ｚ]")
 # The letters of a face that `face_matches` does not cover: outside the brackets (ｍ(_ _)ｍ, ｏｒｚ), between two middle dots
-# (・ｘ・, with or without brackets) and a thumbs-up right after a face's closing bracket (('ω')ｂ, ・Д・]ｂ): one letter, with no letter or
+# (・ｘ・, with or without brackets; no Latin letter or digit next to the dots, so a slot list Ｔ・Ｈ・Ｄ is still ASCII) and a thumbs-up right after a face's closing bracket (('ω')ｂ, ・Д・]ｂ): one letter, with no letter or
 # digit before the bracket or after the letter (so the slot of (＾ｏ＾)Ｄ２ is still ASCII).
-FACE_LETTERS = re.compile(r"ｍ[(（][^()（）]{1,15}[)）]ｍ|ｏｒｚ|ＯＲＺ|ＯＴＬ|ｏｔｌ|[・･][ａ-ｚＡ-Ｚ][・･]|(?<!\w)[)）\]］][ａ-ｚＡ-Ｚ](?!\w)")
+FACE_LETTERS = re.compile(r"ｍ[(（][^()（）]{1,15}[)）]ｍ|ｏｒｚ|ＯＲＺ|ＯＴＬ|ｏｔｌ|(?<![0-9A-Za-z０-９Ａ-Ｚａ-ｚ])[・･][ａ-ｚＡ-Ｚ][・･](?![0-9A-Za-z０-９Ａ-Ｚａ-ｚ])|(?<!\w)[)）\]］][ａ-ｚＡ-Ｚ](?!\w)")
 NOT_A_FACE_SYMBOL = re.compile("[A-Za-z0-9０-９Ａ-Ｚａ-ｚ가-힣ぁ-ゟァ-ヺーｦ-ﾟ、。，．！？…・()（）ヽヾノﾉｼ]")
 
 
