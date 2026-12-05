@@ -1,5 +1,6 @@
 import argparse
 import contextlib
+import hashlib
 import json
 import os
 import sys
@@ -8,6 +9,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from config import RAW_LOGS, PROCESSED_LOGS, INSTRUCTION, EVAL_DATASET_PATH, PREPROCESS_MAX_SUSPICIOUS, CATEGORIES_FILE
 from dataset_recipe import UNCATEGORIZED, RecipeError, line_key, load_recipe, read_categories, recipe_path, select_lines
 from eval_metrics import load_eval_dataset
+from glossary import HINT_CAP, GlossaryError, hint_entries, hint_problems, load_glossary, match_hints
 import manifest
 from overlap import EvalOverlap
 from valsplit import is_validation
@@ -35,11 +37,14 @@ REASONS = (
 MAX_SUSPICIOUS = PREPROCESS_MAX_SUSPICIOUS
 
 # Rows dropped because the line is bad data: too many of them means the wrong file or a broken export (see max_drop).
-SUSPICIOUS = ("hangeul in original", "JP residual in translation", "hallucination")
+SUSPICIOUS = ("hangeul in original", "JP residual in translation", "hallucination", "hint disagrees")
 # Drops that are normal for chat logs and say nothing about the file's health: not counted in the guard's share.
 EXPECTED = ("empty field", "recruitment spam", "eval overlap", "eval overlap (near)", "duplicate", "not selected (recipe)")
 # Only counted (and reported) when a dataset recipe chose the training lines: passed lines the recipe left out.
 RECIPE_REASON = "not selected (recipe)"
+# Only counted (and reported) with prompt style hy-term: lines whose Korean disagrees with their term hints (checked
+# after the eval overlap, before the duplicate check). A suspicious drop.
+HINT_REASON = "hint disagrees"
 
 
 # Output row layouts, by pipeline: unsloth trains on instruction/input/output rows,
@@ -51,11 +56,20 @@ FORMATS = {
 DEFAULT_FORMAT = "instruction"
 # The share of the lines written to the validation file for the pair format, unless --val-fraction says otherwise.
 PAIR_VAL_FRACTION = 0.05
+# Prompt style hy-term: the share of the lines with a glossary name that keep the plain hy text (no hints), so the model
+# also sees names without a hint (the app has no dictionary entry for most names). Chosen per line by kept_plain.
+KEEP_PLAIN = 0.25
 
 
-def forward_row(original, translated, style=None):
-    """The ja->ko `pair` row with the instruction of `style` (None = the raw line)."""
-    return {"original": build_prompt(style, "ja-ko", original), "translated": translated}
+def forward_row(original, translated, style=None, terms=()):
+    """The ja->ko `pair` row with the instruction of `style` (None = the raw line) and, for hy-term, its (ja, ko) hints."""
+    return {"original": build_prompt(style, "ja-ko", original, terms), "translated": translated}
+
+
+def kept_plain(line, share):
+    """Whether a line with glossary names stays on the plain text: sha256 of the line mod 100 below `share` x 100 (no
+    random module: the same line is always on the same side)."""
+    return int(hashlib.sha256(line.encode("utf-8")).hexdigest(), 16) % 100 < round(share * 100)
 
 
 def reverse_row(original, translated, style=None):
@@ -104,13 +118,14 @@ def clean_reason(original, translated, direction="ja-ko", keep=()):
     return None
 
 
-def row_outcomes(lines, eval_overlap, seen, keep=()):
+def row_outcomes(lines, eval_overlap, seen, keep=(), check=None):
     """(original, translated, reason) of each raw JSONL line, in order: reason is None when the ja->ko row passes every
     filter, else why it is dropped (`clean_reason`, then "eval overlap" / "eval overlap (near)", "duplicate", or
     "json error" with original and translated None).
 
     `seen` is the set of inputs already taken (the duplicate check): a passed original is added to it before it is
-    yielded, and the caller may add to it too (the reverse rows' Korean inputs share it).
+    yielded, and the caller may add to it too (the reverse rows' Korean inputs share it). `check(original, translated)`,
+    when given, is one more reason (or None), tried before the duplicate check.
     """
     for line in lines:
         try:
@@ -126,6 +141,8 @@ def row_outcomes(lines, eval_overlap, seen, keep=()):
             found = eval_overlap.check(original)
             if found:
                 reason = "eval overlap" if found == "exact" else "eval overlap (near)"
+        if reason is None and check is not None:
+            reason = check(original, translated)
         if reason is None and original in seen:
             reason = "duplicate"  # the first occurrence wins
         if reason is None:
@@ -136,11 +153,11 @@ def row_outcomes(lines, eval_overlap, seen, keep=()):
 def _report(counts):
     skipped = counts["total"] - counts["passed"]
     print("\n--- Preprocessing Report ---")
-    width = max(len(reason) for reason in REASONS + (RECIPE_REASON,))
+    width = max(len(reason) for reason in REASONS + (RECIPE_REASON, HINT_REASON))
     print(f"{'Total input':<{width + 2}}: {counts['total']}")
     print(f"{'Passed':<{width + 2}}: {counts['passed']}")
     print(f"{'Skipped':<{width + 2}}: {skipped}")
-    for reason in REASONS + ((RECIPE_REASON,) if RECIPE_REASON in counts else ()):
+    for reason in REASONS + tuple(extra for extra in (HINT_REASON, RECIPE_REASON) if extra in counts):
         print(f"  {reason:<{width}}: {counts[reason]}")
     if counts["validation"]:
         print(f"{'Validation rows':<{width + 2}}: {counts['validation']} of the passed rows (the rest are training rows)")
@@ -161,7 +178,7 @@ def _report_recipe(name, recipe, selection):
 
 def transform_for_lora(input_file, output_file, fmt=DEFAULT_FORMAT, style=None, reverse=False, eval_originals=(),
                        val_file=None, val_fraction=0.0, max_drop=None, recipe=None, categories=None, recipe_report=None,
-                       recipe_name="recipe"):
+                       recipe_name="recipe", hint_glossary=None, keep_plain=KEEP_PLAIN, hint_report=None):
     """Clean raw {original, translated} rows into training rows of layout `fmt`.
 
     Rows whose original is one of `eval_originals` (exactly or nearly: see overlap.py) are dropped, so the
@@ -175,6 +192,10 @@ def transform_for_lora(input_file, output_file, fmt=DEFAULT_FORMAT, style=None, 
     and do not depend on it, so every recipe has the same validation file. The lines it leaves out are counted as
     "not selected (recipe)". `recipe_report`, a dict, is filled with the plan (available / targets / total / limited_by /
     requested). The recipe's `keep` lets recruitment walls through the filters.
+    Style hy-term needs `hint_glossary` (glossary.Glossary): each line gets the hints of the glossary names it holds
+    (glossary.match_hints), except the `keep_plain` share of those lines, which keep the plain hy text; a line whose
+    Korean disagrees with its hints is dropped as "hint disagrees" (a suspicious drop). `hint_report`, a dict, is
+    filled with rows_hinted and rows_plain_matched.
     Returns the counts per outcome (`total`, `passed` -- training and validation rows together --, `validation`
     and one per reason).
     """
@@ -182,6 +203,14 @@ def transform_for_lora(input_file, output_file, fmt=DEFAULT_FORMAT, style=None, 
         raise ValueError(f"unknown format {fmt!r}; choose one of: {', '.join(sorted(FORMATS))}")
     if (style or reverse) and fmt != "pair":
         raise ValueError("a prompt style or --reverse needs the pair format (--format pair)")
+    if style == "hy-term" and hint_glossary is None:
+        raise ValueError("prompt style hy-term needs a glossary (--glossary) to take the term hints from")
+    if hint_glossary is not None and style != "hy-term":
+        raise ValueError("a glossary gives term hints only with prompt style hy-term")
+    if style == "hy-term" and reverse:
+        raise ValueError("prompt style hy-term has no ko->ja prompt; leave out --reverse")
+    if not 0 <= keep_plain <= 1:
+        raise ValueError("keep_plain (--keep-plain) must be between 0 and 1")
     if val_file and fmt != "pair":
         raise ValueError("a validation split needs the pair format (--format pair); the instruction format is split by unsloth/split_dataset.py")
     if not os.path.exists(input_file):
@@ -193,9 +222,29 @@ def transform_for_lora(input_file, output_file, fmt=DEFAULT_FORMAT, style=None, 
     keep = recipe.keep if recipe else ()
     if recipe:
         counts[RECIPE_REASON] = 0
+    if hint_glossary is not None:
+        counts[HINT_REASON] = 0
     seen_inputs = set()
     eval_overlap = EvalOverlap(eval_originals)
     usable = suspicious = 0  # forward direction only: the guard's denominator and numerator
+    entries = hint_entries(hint_glossary) if hint_glossary is not None else ()
+    hinted = {"rows_hinted": 0, "rows_plain_matched": 0}
+
+    def disagrees(original, translated):
+        found = match_hints(original, entries)
+        return HINT_REASON if found and hint_problems(found, translated, hint_glossary) else None
+
+    def terms_of(original):
+        """The (ja, ko) hints the line's prompt lists: none without a glossary name or when the line stays plain."""
+        found = match_hints(original, entries) if entries else ()
+        if not found:
+            return ()
+        if kept_plain(original, keep_plain):
+            hinted["rows_plain_matched"] += 1
+            return ()
+        hinted["rows_hinted"] += 1
+        return [(h.ja, h.ko) for h in found]
+
     pending = []  # with a recipe: the training-side lines (original, translated), held until the recipe has chosen
     selection = None
 
@@ -203,7 +252,7 @@ def transform_for_lora(input_file, output_file, fmt=DEFAULT_FORMAT, style=None, 
         """Write a passed line to `sink`, and with `reverse` its ko->ja row (tried on its own, counted on its own)."""
         counts["validation"] += sink is f_val
         if fmt == "pair":
-            sink.write(json.dumps(forward_row(original, translated, style), ensure_ascii=False) + '\n')
+            sink.write(json.dumps(forward_row(original, translated, style, terms_of(original)), ensure_ascii=False) + '\n')
         else:
             sink.write(json.dumps(FORMATS[fmt](original, translated), ensure_ascii=False) + '\n')
 
@@ -227,7 +276,7 @@ def transform_for_lora(input_file, output_file, fmt=DEFAULT_FORMAT, style=None, 
         # LF on every OS: the files' sha256 goes into the manifest and MLflow.
         f_out = files.enter_context(open(output_file, 'w', encoding='utf-8', newline='\n'))
         f_val = files.enter_context(open(val_file, 'w', encoding='utf-8', newline='\n')) if val_file else None
-        for original, translated, reason in row_outcomes(f_in, eval_overlap, seen_inputs, keep):
+        for original, translated, reason in row_outcomes(f_in, eval_overlap, seen_inputs, keep, disagrees if entries else None):
             counts["total"] += 1
             if reason == "json error":
                 counts[reason] += 1
@@ -258,6 +307,11 @@ def transform_for_lora(input_file, output_file, fmt=DEFAULT_FORMAT, style=None, 
                     counts[RECIPE_REASON] += 1
 
     _report(counts)
+    if hint_glossary is not None:
+        print(f"{'Term hints':<18}: {hinted['rows_hinted']} rows hinted, {hinted['rows_plain_matched']} rows with a glossary name "
+              f"kept plain ({keep_plain:.0%})")
+        if hint_report is not None:
+            hint_report.update(hinted)
     if selection is not None:
         _report_recipe(recipe_name, recipe, selection)
         if recipe_report is not None:
@@ -309,6 +363,11 @@ def main(argv=None):
                         help="stop when more than this share of the usable rows is dropped as suspicious (default: %(default)s; 1 = never)")
     parser.add_argument("--reverse", action="store_true",
                         help="pair format only: also write every clean row as ko->ja, Korean as the input")
+    parser.add_argument("--glossary", metavar="FILE",
+                        help="--prompt hy-term only: the glossary (configs/glossary/<season>.json) whose names are given as term hints")
+    parser.add_argument("--keep-plain", type=float, default=KEEP_PLAIN,
+                        help="--prompt hy-term only: share of the lines with a glossary name that keep the plain hy text "
+                             "(default: %(default)s)")
     parser.add_argument("--recipe", default=os.environ.get("RESONANCE_RECIPE") or None, metavar="NAME_OR_FILE",
                         help="choose the training lines by category weight: a recipe name (configs/datasets/<name>.json) or a "
                              "JSON file (default: $RESONANCE_RECIPE; none = every clean line is trained on)")
@@ -318,6 +377,7 @@ def main(argv=None):
     style = {"none": None, "auto": None}.get(args.prompt, args.prompt)
     if args.prompt == "auto":
         style = style_for_template(_profile_template(args.model))
+    hint_glossary = _hint_glossary(parser, args, style)
     val_fraction = (PAIR_VAL_FRACTION if args.fmt == "pair" else 0.0) if args.val_fraction is None else args.val_fraction
     if not 0 <= val_fraction < 1:
         parser.error("--val-fraction must be at least 0 and below 1")
@@ -325,16 +385,48 @@ def main(argv=None):
     manifest.remove_manifest(PROCESSED_LOGS)  # a failed run must not leave the old file's manifest or validation rows behind
     val_file = manifest.val_path(PROCESSED_LOGS) if val_fraction > 0 else None
     recipe, recipe_inputs = _load_recipe(args)
-    recipe_report = {}
+    recipe_report, hint_report = {}, {}
     counts = transform_for_lora(RAW_LOGS, PROCESSED_LOGS, args.fmt, style, args.reverse, eval_originals, val_file, val_fraction, args.max_drop,
                                 recipe=recipe, categories=recipe_inputs and recipe_inputs["categories"], recipe_report=recipe_report,
-                                recipe_name=recipe_inputs["name"] if recipe_inputs else "recipe")
+                                recipe_name=recipe_inputs["name"] if recipe_inputs else "recipe", hint_glossary=hint_glossary,
+                                keep_plain=args.keep_plain, hint_report=hint_report)
     if val_file and not counts["validation"]:
         print("[WARNING] No line fell into the validation split (too few lines?): training will refuse this data.")
     block = _recipe_block(recipe, recipe_inputs, recipe_report) if recipe else None
     path = manifest.write_manifest(PROCESSED_LOGS, args.fmt, style, args.reverse, RAW_LOGS, counts, eval_set, len(eval_originals), val_fraction,
-                                   recipe=block)
+                                   recipe=block, hints=_hints_block(args, hint_glossary, hint_report))
     print(f"Manifest written -> {path}")
+
+
+def _hint_glossary(parser, args, style):
+    """The glossary of --prompt hy-term (None for the other styles); a wrong combination of options is a usage error."""
+    if style != "hy-term":
+        if args.glossary:
+            parser.error("--glossary gives term hints only with --prompt hy-term")
+        return None
+    if not args.glossary:
+        parser.error("--prompt hy-term needs --glossary (configs/glossary/<season>.json)")
+    if args.reverse:
+        parser.error("--prompt hy-term has no ko->ja prompt; leave out --reverse")
+    if not 0 <= args.keep_plain <= 1:
+        parser.error("--keep-plain must be between 0 and 1")
+    try:
+        return load_glossary(args.glossary)
+    except GlossaryError as error:
+        print(f"[ERROR] {error}")
+        sys.exit(1)
+
+
+def _hints_block(args, hint_glossary, report):
+    """What the manifest says about the term hints: which glossary (file, content hash, document version), the cap, the
+    plain share, and how many rows got hints."""
+    if hint_glossary is None:
+        return None
+    return {
+        "glossary": os.path.basename(args.glossary), "glossary_sha256": manifest.file_sha256(args.glossary),
+        "doc_version": hint_glossary.doc_version, "cap": HINT_CAP, "keep_plain": args.keep_plain,
+        "rows_hinted": report.get("rows_hinted", 0), "rows_plain_matched": report.get("rows_plain_matched", 0),
+    }
 
 
 def _load_recipe(args):
