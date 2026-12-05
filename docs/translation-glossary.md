@@ -26,7 +26,7 @@ Season 1 translated them anyway (60 lines, the first batches did not skip them):
 
 ## 2. Style rules
 
-1. **Meaning-faithful, natural chat.** Not literal, not formal prose. Keep the register: polite Japanese (です/ます) → 해요체 or 합쇼체; casual → 반말.
+1. **Meaning-faithful, natural chat.** Not literal, not formal prose. Keep the politeness register (not the name register of section 2a): polite Japanese (です/ます) → 해요체 or 합쇼체; casual → 반말.
    Keep the tone and the emoticons. Add nothing, drop nothing, explain nothing (no 구함/모집 if the source has no such word).
 2. **Laughter and reactions:** `ｗ` `w` `草` `笑` → `ㅋㅋ` (as many as the source suggests); `泣` → `ㅠㅠ`; short reactions (すご, えぐ, やば) → 대박, 미쳤다, 헐…
    Greetings and farewells → the Korean game-chat formula (안녕하세요, 수고하셨습니다, 잘 부탁드립니다).
@@ -82,7 +82,7 @@ Short forms seen in chat:
 | 咲狂 | 심판·음파 |
 | フロスト, オラクル alone | the full class name (프로스트 메이지, 실반 오라클) |
 
-`森` inside `迷妄の森` / `迷森` is the dungeon (미망의 숲), never the healer subclass. `ギター` ("guitar healer") is probably 음파 or 협주: with only
+`森` inside `迷妄の森` / `迷森` is the dungeon (미망의 숲 / 미망, section 4b), never the healer subclass. `ギター` ("guitar healer") is probably 음파 or 협주: with only
 `ギター` written, keep 기타 and flag it (open question below).
 
 ## 4. Official: content
@@ -115,7 +115,8 @@ Plain `티나` is the character / Imagine ティナ (`T1:ティナアル`, `テ�
 ## 4a. Official: season 4 client names (and what S3 used)
 
 These names are the Korean text of the season 4 game client, looked up in a third-party extract of its data table (not part of this
-repository; names only). Where they and sections 3, 4 or 6 name the same thing, this table wins: e.g. プレデター is 포식 거미게, not 프레데터.
+repository; names only). Where they and sections 3, 4 or 6 name the same thing, this table wins: e.g. 呪われし煌墓 is 저주받은 무덤. The
+names marked `a term` have a players' short form too: a short Japanese form takes it (section 2a), e.g. プレデター → 거미게, not 포식 거미게 or 프레데터.
 `enforced in` says which season's glossary file (`configs/glossary/s3.json`, `s4.json`) requires the name; `not enforced` rows are
 the official name all the same, only not checked (an ordinary word, or a short name that also occurs inside other words).
 
@@ -126,7 +127,7 @@ the official name all the same, only not checked (an ordinary word, or a short n
 | 銀ナッポ | 나뽀・은빛 | S3, S4 |
 | 金ナッポ | 나뽀・금빛 | S3, S4 |
 | ウリボ | 우리보 | S3, S4 |
-| 珊瑚岩の谷 (珊瑚) | 환해 암초 지대 | S3, S4 (a term, section 4b) |
+| 珊瑚岩の谷 | 환해 암초 지대 | S3, S4 (a term, section 4b) |
 | プレデター | 포식 거미게 | S3, S4 (a term, section 4b) |
 | デンヴェル | 덴벨 | S3, S4 |
 | ファルファラ | 파파라 | S3, S4 |
@@ -288,7 +289,7 @@ Places, bosses and characters — transliterate by sound unless listed: 浮島 �
 | Term | Current handling | Question |
 |---|---|---|
 | ギター | 기타, flagged | The 음파 or 협주 Beat Performer? |
-| 遺跡 alone | 유적 (85 uses; 2 as 침식 거탑) | Does a bare 遺跡 in a dungeon list mean 침식 거탑 (遺跡46F kept as 유적)? |
+| 遺跡 alone | 유적 | Does a bare 遺跡 in a dungeon list mean the tower (거탑, section 4b; 遺跡46F kept as 유적)? |
 | 開拓局 | 개척국 | The glossary only has 開拓; is 개척국 right? |
 | 放置若葉 | 방치 새싹 | Official wording? |
 | フロスト, オラクル alone | expanded to the class name | Is the short form a known 별명? |
