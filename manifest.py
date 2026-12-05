@@ -89,7 +89,9 @@ def read_manifest(path):
 
 
 def require_for_style(data_path, style):
-    """The manifest of `data_path`, after checking it was made for the prompt `style` and has not changed since."""
+    """The manifest of `data_path`, after checking it was made for the prompt `style` (a style, or a tuple of the styles
+    accepted) and has not changed since."""
+    styles = style if isinstance(style, tuple) else (style,)
     path = manifest_path(data_path)
     try:
         meta = read_manifest(path)
@@ -98,9 +100,9 @@ def require_for_style(data_path, style):
     if meta.get("format") != "pair":
         raise ManifestError(f"{data_path} was made with --format {meta.get('format')}; LLaMA-Factory reads the pair format")
     made_for = meta.get("style")
-    if made_for != style:
+    if made_for not in styles:
         shown = made_for if made_for else "none (the raw line, no instruction)"
-        raise ManifestError(f"{data_path} was made with prompt style {shown}, this model trains on style {style}")
+        raise ManifestError(f"{data_path} was made with prompt style {shown}, this model trains on style {' or '.join(styles)}")
     try:
         unchanged = meta.get("data_sha256") == file_sha256(data_path)
     except FileNotFoundError:

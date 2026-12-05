@@ -17,7 +17,8 @@ import yaml
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from manifest import ManifestError, require_for_style, val_path  # noqa: E402
-from prompts import build_prompt, style_for_template  # noqa: E402
+from glossary import match_hints  # noqa: E402
+from prompts import build_prompt, style_for_template, styles_for_template  # noqa: E402
 from config import (  # noqa: E402
     BASE_DIR,
     LF_CONFIG_ROOT,
@@ -124,9 +125,8 @@ def check_training_data(profile, data_path=PROCESSED_LOGS):
 
     Raises ManifestError (naming the profile and the command that fixes it) otherwise.
     """
-    style = style_for_template(profile.template)
     try:
-        return require_for_style(data_path, style)
+        return require_for_style(data_path, styles_for_template(profile.template))
     except ManifestError as e:
         raise ManifestError(
             f"profile {profile.name} (template {profile.template}): {e}\n"
@@ -221,6 +221,17 @@ def training_user_text(template, text):
     """The user text of a training example: the line behind the instruction of the template's prompt style
     (what `preprocess.py --prompt auto` writes into the `original` column)."""
     return build_prompt(style_for_template(template), "ja-ko", text)
+
+
+def eval_user_text(template, text, entries):
+    """The user text of the training-terms eval prompt: the line with the term hints of `entries`
+    (glossary.hint_entries) it holds, in the Terminology prompt, as `preprocess.py --prompt hy-term` writes a hinted row;
+    a line without a name is the training_user_text. Raises ValueError for a template whose style takes no hints."""
+    hints = match_hints(text, entries)
+    if not hints:
+        return training_user_text(template, text)
+    style = "hy-term" if "hy-term" in styles_for_template(template) else style_for_template(template)
+    return build_prompt(style, "ja-ko", text, [(h.ja, h.ko) for h in hints])
 
 
 def chat_messages(template, text):
