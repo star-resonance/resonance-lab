@@ -1,6 +1,6 @@
 # Translation glossary — Japanese chat → Korean
 
-**Version:** 2.5.0 · **Season:** S3+S4 (2026-12)
+**Version:** 2.5.1 · **Season:** S3+S4 (2026-12)
 
 How Japanese *Blue Protocol: Star Resonance* chat is translated into Korean for resonance-lab's data. Read by people and given
 as the brief to translation agents. It holds terms and rules only — never chat lines (no data in git, `tests/test_docs.py`).
@@ -33,7 +33,7 @@ Season 1 translated them anyway (60 lines, the first batches did not skip them):
 3. **Kept unchanged:** numbers, IDs, channel numbers (`48ch` → `48채널`, number kept), `@` `＠` `↑` `～`, Latin symbols (`M6`, `S3`, `NM`, `EH`, `BS`, `MS`,
    `k`, `T`/`H`/`D`, `PT`), kaomoji (copied as they are, kana, `・` and `ー` inside them included: item 9), placeholders `[이모지]` `[스티커]`.
    Counts are written in Arabic numerals (一周 → 1회). Digits and Latin letters are written in ASCII in the Korean, whatever their width in the
-   source: `Ｍ１４` → `M14`, `Ｄ２` → `D2`, `ＭＭ` → `MM`; `@` and `＠` stay as the source writes them (a kaomoji keeps its own characters). The signs `ー` `〜` `～` `！` `？` and the marks `。` `、` `…` `・` `･` `「」` follow item 9.
+   source: `Ｍ１４` → `M14`, `Ｄ２` → `D2`, `ＭＭ` → `MM`; `@` and `＠` stay as the source writes them (a kaomoji keeps its own characters, and so does a face's letter the source writes full width: between its middle dots `・ｘ・`, with or without brackets, a thumbs-up right after its closing bracket `('ω')ｂ`, and the letters outside its brackets `ｍ(_ _)ｍ` `ｏｒｚ`). The signs `ー` `〜` `～` `！` `？` and the marks `。` `、` `…` `・` `･` `「」` follow item 9.
 4. **Slot notation stays as letters:** `@T1`, `@D2H1`, `T1H3D12`, `@TDDH` keep `T` `H` `D` and the numbers; words around them are translated
    (`@たくさん/いっぱい/沢山` → `@많이`, `@誰でも` → `@누구나`, `@T〆` → `@T 마감`, `自認D` → `딜러 자처`). The *word* DPS becomes 딜러 (`@DPS2` → `@딜러2`).
 5. **No Japanese left:** no kana, no kanji in the Korean. A katakana name that is not listed is transliterated by sound; a kanji term that is not listed
@@ -124,7 +124,7 @@ Short forms seen in chat:
 | 침식・티나의 정신 세계 | 蝕・ティナの精神領域 | ティナ, **the dungeon too** (ティナM6, ティナ周回, ティナ14強度, a dungeon list) → 티나, never `침식 티나`; glued to its stage as the source writes it (ティナM14 → 티나M14, M6ティナ周回 → M6티나주회, ティナ M9 → 티나 M9) |
 | 안개 속 사냥터 | 霧海の猟場 | 霧海, 猟場, 狩場 → 사냥터 or 안개 |
 | 침식・거탑 유적 (巨塔の遺跡: 거탑 유적) | 蝕・巨塔の遺跡 | 巨塔, 塔 (as a dungeon short form) → 거탑 (never 침식 거탑) |
-| 환해 암초 지대 | 珊瑚岩の谷 | 珊瑚, 珊瑚岩 → 환해 암초; nickname ナッポ → 나뽀, glued to its stage as the source writes it (ナッポM6 → 나뽀M6); 金ナッポ → 금나뽀, 銀ナッポ → 은나뽀 |
+| 환해 암초 지대 | 珊瑚岩の谷 | 珊瑚, 珊瑚岩 → 환해 암초; nickname ナッポ → 나뽀, glued to its stage as the source writes it (ナッポM6 → 나뽀M6); 金ナッポ → 금나뽀, 銀ナッポ → 은나뽀 (also spelled 金ナポ, 金なっぽ, 銀ナポ, 銀なっぽ); the contracted 金銀ナッポ → 금은나뽀 |
 
 `티나` is the character / Imagine ティナ (`T1:ティナアル`, `ティナ5凸`, `ティナしかない`) and the dungeon alike; only the full official name
 蝕・ティナの精神領域 takes 침식・티나의 정신 세계. `translation_check.py` fails a name glued to a stage in the source that the Korean spaces apart.
@@ -141,8 +141,10 @@ the official name all the same, only not checked (an ordinary word, or a short n
 |---|---|---|
 | ティナ | 티나 | S3, S4 |
 | ナッポ | 나뽀 | S3, S4 |
+| 金銀ナッポ | 금은나뽀 | S3, S4 |
 | 銀ナッポ | 은나뽀 | S3, S4 |
 | 金ナッポ | 금나뽀 | S3, S4 |
+| 金ナポ, 金なっぽ, 銀ナポ, 銀なっぽ | 금나뽀, 은나뽀 | S3, S4 |
 | ウリボ | 우리보 | S3, S4 |
 | 珊瑚岩の谷 | 환해 암초 지대 | S3, S4 (a term, section 4b) |
 | プレデター | 포식 거미게 | S3, S4 (a term, section 4b) |
@@ -343,6 +345,7 @@ Places, bosses and characters — transliterate by sound unless listed: 浮島 �
 
 | Version | Date | Change |
 |---|---|---|
+| 2.5.1 | 2026-12-06 | A face keeps the letters its source writes full width (`・ｘ・`, the `ｂ` of `('ω')ｂ`; item 3), the rest still in ASCII; the spellings 金ナポ, 金なっぽ → 금나뽀 and 銀ナポ, 銀なっぽ → 은나뽀, the contracted 金銀ナッポ → 금은나뽀, rewritten whole before the single forms (Kade, 2026-12-06). Checked by `translation_check.py`. |
 | 2.5.0 | 2026-12-06 | Kade's readings of 2026-12-06: 金ナッポ → 금나뽀 and 銀ナッポ → 은나뽀 (were 나뽀・금빛 / 나뽀・은빛); ナイトメア and メア → 나이트메어 always, a Latin NM stays NM; ティナ → 티나 the dungeon too (침식 티나 banned, 침식・티나의 정신 세계 only for the full name), and ティナ / ナッポ glued to a stage stay glued (ティナM14 → 티나M14); 周回 → 주회 (5周 stays 5회); 同じく → 동일하게; `重し買った` → `재미있었어요` (item 8); P stays P (section 5, unchanged); digits and Latin letters in ASCII (item 3). `fixes` rewrite the old forms exactly; checked by `translation_check.py`. |
 | 2.4.0 | 2026-12-05 | The ー inside a hiragana-spelled word is spelling, not a sign (item 9); the half-width ･ is a mark of its own, kept as written; checked by `translation_check.py`. |
 | 2.3.0 | 2026-12-05 | Marks stay the source's (section 2 item 9): 。 、 「」 … ・ are kept, never turned into . , " ... · ; Kade's decisions of 2026-12-05 moved out of section 7: P stays P, 新品 → 신품, 海 (+ number) → 바다, 金ウリボ → 금우리보 (section 5), bare フロスト → 프로스트 and 牙 alone → 이빨 (new rows of 4b, 鉄牙 → 무쇠 이빨 in 4a); checked by `translation_check.py`. |
