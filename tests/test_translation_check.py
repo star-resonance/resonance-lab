@@ -519,3 +519,61 @@ def test_a_midword_or_half_width_dot_problem_starts_with_its_id_and_is_no_old_ki
     for p in found:
         assert re.match(r"^i=\d+:", p)
         assert not any(old in p for old in ("register mismatch", "but the Korean has no", ": contains '"))
+
+
+# --- Kade's readings of 2026-12-06 (glossary 2.5.0, plan DATA-1f): the shipped season 4 glossary and the new checks ---------------
+
+
+def _shipped_s4():
+    import os
+
+    from config import GLOSSARY_DIR
+    return glossary.load_glossary(os.path.join(GLOSSARY_DIR, "s4.json"))
+
+
+S4 = _shipped_s4()
+
+
+def reading(ja, ko, **extra):
+    return check.check_lines([{"i": 1, "original": ja, "translated": ko, **extra}], S4)
+
+
+@pytest.mark.parametrize("ja, ko", [
+    ("金ナッポ周回行く", "금나뽀 주회 가요"), ("銀ナッポM6", "은나뽀M6"), ("ナッポどこ", "나뽀 어디"),  # K
+    ("Pで大丈夫です", "P로 괜찮아요"), ("Pですヨ", "P예요"), ("PT募集", "파티 모집"), ("[P1]はどこ", "[P1]는 어디"), ("Ｐで行く", "P로 가요"),  # L
+    ("ナイトメア行く", "나이트메어 가요"), ("NM行く", "NM 가요"), ("Nm行く", "NM 가요"), ("メア行く", "나이트메어 가요"),  # M
+    ("ティナM9周回", "티나M9 주회"), ("M6ティナ周回", "M6티나주회"), ("ティナ M9", "티나 M9"), ("蝕・ティナの精神領域", "침식・티나의 정신 세계"),  # N
+    ("ウリボ M6", "우리보 M6"),
+    ("周回行こう", "주회 가요"), ("5周する", "5회 해요"), ("同じくお願いします", "동일하게 부탁드려요"), ("同じくらい強い", "비슷하게 강해요"),  # O
+    ("重し買った", "재미있었어요"),
+    ("Ｍ１４周回", "M14 주회"), ("＠Ｄ２", "@D2"), ("＠Ｄ２", "＠D2"), ("よろしく(＾ｏ＾)", "잘 부탁해(＾ｏ＾)"),  # P
+])
+def test_kades_readings_of_2026_12_06_pass_the_check(ja, ko):
+    assert reading(ja, ko) == []
+
+
+@pytest.mark.parametrize("ja, ko, named", [
+    ("金ナッポ周回行く", "나뽀・금빛 주회 가요", "금나뽀"), ("銀ナッポ行く", "나뽀・은빛 가요", "은나뽀"),  # K
+    ("Pで大丈夫です", "패스로 괜찮아요", "'P'"),  # L
+    ("ナイトメア行く", "NM 가요", "나이트메어"), ("メア行く", "NM 가요", "나이트메어"),  # M
+    ("ティナM9周回", "티나 M9 주회", "티나"), ("M6ティナ周回", "M6 티나주회", "티나"), ("ナッポM6", "나뽀 M6", "나뽀"),  # N
+    ("ティナM9行く", "침식 티나M9 가요", "침식 티나"),
+    ("周回行こう", "돌기 가요", "주회"), ("同じくお願いします", "마찬가지로 부탁드려요", "동일하게"), ("重し買った", "무거운 걸 샀어요", "재미있었어요"),  # O
+    ("Ｍ１４周回", "Ｍ１４ 주회", "Ｍ"),  # P
+])
+def test_the_old_forms_of_kades_readings_fail_the_check(ja, ko, named):
+    found = reading(ja, ko)
+
+    assert found and any(p.startswith("i=1: ") and named in p for p in found), found
+
+
+def test_a_stage_glued_to_a_name_names_the_space_and_a_flagged_line_is_exempt():
+    found = reading("ティナM9周回", "티나 M9 주회")
+
+    assert any("space" in p for p in found)
+    assert reading("ティナM9周回", "티나 M9 주회", flag="unsure") == []
+    assert reading("Ｍ１４周回", "Ｍ１４ 주회", flag="unsure") == []
+
+
+def test_a_full_width_letter_or_digit_problem_names_the_width():
+    assert any("full-width" in p for p in reading("Ｍ１４周回", "Ｍ１４ 주회"))

@@ -104,8 +104,8 @@ def test_the_translation_glossary_says_marks_stay_the_source_s_with_made_up_exam
     style = section(text, "2.")
     item = style.split("\n9. ", 1)[1]
 
-    assert re.search(r"^\*\*Version:\*\* 2\.4\.0 ", text, re.M)
-    assert all(re.search(rf"^\| {v} \| ", text, re.M) for v in (r"2\.4\.0", r"2\.3\.0", r"2\.2\.0"))
+    assert re.search(r"^\*\*Version:\*\* 2\.5\.0 ", text, re.M)
+    assert all(re.search(rf"^\| {v} \| ", text, re.M) for v in (r"2\.5\.0", r"2\.4\.0", r"2\.3\.0", r"2\.2\.0"))
     assert item.startswith("**Signs stay the source's.**")
     for example in ("`今日は、いくよ` → `오늘은、가요`", "`ありがとう。` → `고마워요。`", "`えっと…` → `음…`", "`ネコ・イヌ` → `고양이・개`",
                     "`「いくよ」と言った` → `「가요」라고 했다`", "`ありがとー` → `고마워ー`", "`げーむ` → `게임`", "`いきまーす` → `갈게요ー`",
@@ -128,3 +128,16 @@ def test_the_maintainers_readings_of_2026_12_05_left_the_open_questions():
     assert "| — | 프로스트 메이지 | フロスト alone | 프로스트 |" in names
     assert "| 鉄牙 | 무쇠 이빨 | 牙 | 이빨 |" in names
     assert "| 鉄牙 | 무쇠 이빨 |" in client
+
+
+def test_the_maintainers_readings_of_2026_12_06_are_in_the_glossary():
+    text = read("translation-glossary.md")
+    style, convention, client = section(text, "2."), section(text, "6."), section(text, "4a.")
+
+    assert re.search(r"^\| 2\.5\.0 \| 2026-12-06 \| Kade's readings of 2026-12-06", text, re.M)
+    assert "`重し買った` → `재미있었어요`" in style.split("\n8. ", 1)[1].split("\n9. ", 1)[0]
+    assert "`Ｍ１４` → `M14`" in style.split("\n3. ", 1)[1].split("\n4. ", 1)[0]
+    assert "| ナイトメア / メア | 나이트메어 |" in convention and "| 周回 | 주회 (5周 → 5회) |" in convention
+    assert "| 同じく | 동일하게 |" in convention
+    assert "| 金ナッポ | 금나뽀 |" in client and "| 銀ナッポ | 은나뽀 |" in client
+    assert "침식 티나" not in text.split("\n## Changelog", 1)[0].replace("never `침식 티나`", "")

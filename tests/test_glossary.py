@@ -161,7 +161,7 @@ TERMS = [
     ("森癒型", "森癒", "숲의 치유 계열", ("치유",), "confirmed"),
     ("蝕・巨塔の遺跡", "巨塔", "침식・거탑 유적", ("거탑",), "confirmed"),
     ("(?<!蝕・)巨塔の遺跡", None, "거탑 유적", ("거탑",), "confirmed"),
-    ("(?:蝕・)?ティナの精神領域", None, "침식・티나의 정신 세계", ("침식 티나",), U),
+    ("(?:蝕・)?ティナの精神領域", None, "침식・티나의 정신 세계", ("티나",), U),
     ("双炎型", "双炎", "무상 계열", ("무상",), "confirmed"),
     ("炎舞型", "炎舞", "적홍 계열", ("적홍",), "confirmed"),
     ("雷刃型", "雷刃", "발도 계열", ("발도",), "confirmed"),
@@ -467,3 +467,19 @@ def test_a_longer_official_name_does_not_stand_in_for_the_shorter_one(tmp_path):
 
     assert problems("月塔の遺跡いく", "침식・달탑 유적 가자", g)
     assert problems("月塔の遺跡いく", "달탑 유적 가자", g) == []
+
+
+# --- Kade's readings of 2026-12-06 in the hints (glossary 2.5.0, plan DATA-1f) ---------------------------------------------------
+
+
+def test_the_season_4_hints_carry_kades_readings_of_2026_12_06():
+    s4 = glossary.load_glossary(os.path.join(GLOSSARY_DIR, "s4.json"))
+    entries = glossary.hint_entries(s4)
+    by_ja = {e.ja: e.ko for e in entries}
+
+    for ja, ko in (("ナイトメア", "나이트메어"), ("メア", "나이트메어"), ("周回", "주회"), ("重し買った", "재미있었어요"),
+                   ("金ナッポ", "금나뽀"), ("銀ナッポ", "은나뽀")):
+        assert by_ja.get(ja) == ko, ja
+    assert "P" not in by_ja and "同じく" not in by_ja  # both carry an `unless`: the check enforces them, no hint
+    assert [(h.ja, h.ko) for h in glossary.match_hints("ナイトメア3種行く", entries)] == [("ナイトメア", "나이트메어")]
+    assert [(h.ja, h.ko) for h in glossary.match_hints("金ナッポ", entries)] == [("金ナッポ", "금나뽀")]

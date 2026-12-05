@@ -358,3 +358,33 @@ def test_apply_fixes_keeps_the_half_width_middle_dot_and_still_restores_the_full
     assert assemble.apply_fixes("えっと･･", "음..", [["えっと･･", "음.."]], NO_RULES)[1] == [["えっと･･", "음･･"]]
     ko, _, applied = assemble.apply_fixes("ネコ・イヌ", "고양이･개", [], NO_RULES)
     assert ko == "고양이・개" and applied == ["restored ・ of the source"]
+
+
+# --- Kade's readings of 2026-12-06 (glossary 2.5.0, plan DATA-1f): the exact rewrites of the shipped season 4 glossary ---------
+
+
+def _shipped_s4():
+    import os
+
+    from config import GLOSSARY_DIR
+    return glossary.load_glossary(os.path.join(GLOSSARY_DIR, "s4.json"))
+
+
+S4 = _shipped_s4()
+
+
+@pytest.mark.parametrize("ja, ko, fixed", [
+    ("銀ナッポ行く", "나뽀・은빛 가요", "은나뽀 가요"), ("金ナッポ行く", "나뽀・금빛 가요", "금나뽀 가요"),  # K
+    ("ナイトメア募集", "NM 모집", "나이트메어 모집"), ("ナイトメアは難しい", "NM은 어려워요", "나이트메어는 어려워요"),  # M
+    ("メア行く", "NM 가요", "나이트메어 가요"), ("NMナイトメア行く", "NM 가요", "NM 가요"),
+    ("ティナM9行く", "침식 티나M9 가요", "티나M9 가요"), ("ナッポM6", "나뽀 M6", "나뽀M6"), ("M6ティナ周回", "M6 티나 돌기", "M6티나 주회"),  # N
+    ("ティナ M9", "티나 M9", "티나 M9"), ("ウリボM6", "우리보 M6", "우리보 M6"),
+    ("周回行こう", "돌기 가요", "주회 가요"),  # O
+    ("Ｍ１４周回", "Ｍ１４ 돌기", "M14 주회"), ("よろしく(＾ｏ＾)Ｄ２", "잘 부탁해(＾ｏ＾)Ｄ２", "잘 부탁해(＾ｏ＾)D2"),  # P
+])
+def test_apply_fixes_rewrites_kades_readings_exactly(ja, ko, fixed):
+    out, terms, applied = assemble.apply_fixes(ja, ko, [["x", ko]], S4)
+
+    assert out == fixed and terms == [["x", fixed]]
+    assert bool(applied) == (fixed != ko)
+    assert assemble.apply_fixes(ja, out, [], S4)[0] == out  # idempotent
