@@ -94,6 +94,8 @@ def _term(entry, where):
         raise GlossaryError(f"{where}: a \"ja_chat\" needs at least one Korean \"chat\" form")
     if official in chat:
         raise GlossaryError(f"{where}: a chat form is the same as the official name {official!r}")
+    if not isinstance(entry.get("note", ""), str):
+        raise GlossaryError(f"{where}: \"note\" must be a string")
     status = entry.get("status", "confirmed")
     if status not in STATUSES:
         raise GlossaryError(f"{where}: status must be one of {STATUSES}, not {status!r}")

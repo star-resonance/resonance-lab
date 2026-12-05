@@ -69,7 +69,9 @@ def _register_problems(i, ja, ko, terms):
             continue
         said = f"{ja[:40]!r} -> {ko[:50]!r}"
         chat_in_ko = [form for form in t.chat if form in ko_chat_text]
-        if t.ja_official and t.ja_official.search(ja) and t.official not in ko:
+        # a longer official name that contains this one (침식・거탑 유적 holds 거탑 유적) does not stand in for it
+        ko_official_text = _blank(ko, [other.official for other in terms if other.official != t.official and t.official in other.official])
+        if t.ja_official and t.ja_official.search(ja) and t.official not in ko_official_text:
             if chat_in_ko:
                 found.append(f"i={i}: register mismatch: the Japanese has the official name {t.ja_official.pattern!r}, so the Korean needs "
                              f"'{t.official}', not the players' form '{chat_in_ko[0]}': {said}")
