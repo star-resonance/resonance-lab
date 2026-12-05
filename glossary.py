@@ -1,7 +1,8 @@
 """The translation glossary as data (configs/glossary/<season>.json) and the version of its human document.
 
 docs/translation-glossary.md is what people read and what translation agents are briefed with; the JSON holds the same rules in a form the
-checks can run (`required`, `banned`) and the deterministic corrections `translation_assemble.py` applies (`fixes`). Two things tie them together:
+checks can run (`required`, `banned`, and `terms`: a name's official form and the players' chat forms, each asked for in the
+register of the Japanese) and the deterministic corrections `translation_assemble.py` applies (`fixes`). Two things tie them together:
 the JSON names the document version it was written for (`doc_version`), and every export records the version its batches were prepared with, so a
 glossary edited in between is noticed (`translation_assemble.StaleBatches`). Pure: files and regular expressions only.
 """
@@ -39,12 +40,24 @@ class Fix(NamedTuple):
     why: str
 
 
+class Term(NamedTuple):
+    """One name in two registers: the client's official name and the short forms players write (a TBX preferred term and its admitted terms)."""
+    ja_official: Optional["re.Pattern"]
+    ja_chat: Optional["re.Pattern"]
+    official: str
+    chat: Tuple[str, ...]
+    unless: Optional["re.Pattern"]
+    status: str
+    note: str
+
+
 class Glossary(NamedTuple):
     season: str
     doc_version: str
     required: Tuple[Required, ...]
     banned: Tuple[Banned, ...]
     fixes: Tuple[Fix, ...]
+    terms: Tuple[Term, ...] = ()
 
 
 def _pattern(text, where):
@@ -63,6 +76,29 @@ def _text(entry, key, where):
     if not isinstance(value, str) or not value:
         raise GlossaryError(f"{where}: needs a non-empty \"{key}\"")
     return value
+
+
+STATUSES = ("confirmed", "unconfirmed")
+
+
+def _term(entry, where):
+    if not isinstance(entry, dict):
+        raise GlossaryError(f"{where}: needs a JSON object")
+    if not entry.get("ja_official") and not entry.get("ja_chat"):
+        raise GlossaryError(f"{where}: needs \"ja_official\" or \"ja_chat\" (or both)")
+    official = _text(entry, "official", where)
+    chat = entry.get("chat", [])
+    if not isinstance(chat, list) or any(not isinstance(form, str) or not form for form in chat):
+        raise GlossaryError(f"{where}: \"chat\" must be a list of non-empty strings")
+    if entry.get("ja_chat") and not chat:
+        raise GlossaryError(f"{where}: a \"ja_chat\" needs at least one Korean \"chat\" form")
+    if official in chat:
+        raise GlossaryError(f"{where}: a chat form is the same as the official name {official!r}")
+    status = entry.get("status", "confirmed")
+    if status not in STATUSES:
+        raise GlossaryError(f"{where}: status must be one of {STATUSES}, not {status!r}")
+    return Term(_optional(entry, "ja_official", where), _optional(entry, "ja_chat", where), official, tuple(chat),
+                _optional(entry, "unless", where), status, entry.get("note", ""))
 
 
 def load_glossary(path):
@@ -92,7 +128,8 @@ def load_glossary(path):
         if old == new:
             raise GlossaryError(f"{where}: old and new are the same, the fix changes nothing")
         fixes.append(Fix(_pattern(_text(entry, "when", where), where), _optional(entry, "unless", where), old, new, entry.get("why", "")))
-    return Glossary(season, doc_version, tuple(required), tuple(banned), tuple(fixes))
+    terms = tuple(_term(entry, f"{path}: terms[{n}]") for n, entry in enumerate(data.get("terms", [])))
+    return Glossary(season, doc_version, tuple(required), tuple(banned), tuple(fixes), terms)
 
 
 def doc_version(path):
