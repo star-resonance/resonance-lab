@@ -44,6 +44,7 @@ STAGE_NAMES = (("ティナ", "티나"), ("ナッポ", "나뽀"))
 STAGE = "[MＭ][0-9０-９]+"
 SPACE = "[ 　]+"
 FULLWIDTH_ALNUM = re.compile("[０-９Ａ-Ｚａ-ｚ]")
+FACE_LETTERS = re.compile(r"ｍ[(（][^()（）]{1,15}[)）]ｍ|ｏｒｚ|ＯＲＺ|ＯＴＬ|ｏｔｌ")  # faces whose letters stand outside the brackets
 NOT_A_FACE_SYMBOL = re.compile("[A-Za-z0-9０-９Ａ-Ｚａ-ｚ가-힣ぁ-ゟァ-ヺーｦ-ﾟ、。，．！？…・()（）ヽヾノﾉｼ]")
 
 
@@ -162,9 +163,15 @@ def _stage_problems(i, ja, ko):
             f"{ja[:40]!r} -> {ko[:50]!r}" for korean, side in glued_stages(ja, ko)]
 
 
+def copied_face_letters(ja, ko):
+    """The faces of `ko` whose letters stand outside the brackets (ｍ(_ _)ｍ, ｏｒｚ), when the source has them as they are."""
+    return [m.group() for m in FACE_LETTERS.finditer(ko) if m.group() in ja]
+
+
 def _width_problems(i, ja, ko):
-    """The Korean writes digits and Latin letters in ASCII (Ｍ１４ -> M14); a face keeps its own characters."""
-    wide = sorted(set(FULLWIDTH_ALNUM.findall(_blank(ko, faces(ko)))))
+    """The Korean writes digits and Latin letters in ASCII (Ｍ１４ -> M14); a face keeps its own characters, and so does a face
+    of the source whose letters stand outside its brackets (ｍ(_ _)ｍ, ｏｒｚ)."""
+    wide = sorted(set(FULLWIDTH_ALNUM.findall(_blank(ko, faces(ko) + copied_face_letters(ja, ko)))))
     if not wide:
         return []
     return [f"i={i}: full-width {''.join(wide)} in the Korean (digits and Latin letters are written in ASCII): {ja[:40]!r} -> {ko[:50]!r}"]

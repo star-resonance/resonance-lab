@@ -12,7 +12,7 @@ import re
 
 from glossary import VERSION_RX
 from translation_check import (DIGIT_SEPARATOR, DOTS, FULLWIDTH_ALNUM, LENGTHENING, MARK_FORMS, MARKS, SPACE, STAGE, STAGE_NAMES, TILDES,
-                               face_matches, glued_stages, mark_text)
+                               copied_face_letters, face_matches, glued_stages, mark_text)
 
 # What is not translated by default: the maintainer's guild is Korean (guild adverts), the line is not Japanese, or it is the app's placeholder.
 DEFAULT_SKIP = ("recruitment/guild", "non_japanese", "other/placeholder")
@@ -173,9 +173,19 @@ def keep_source_marks(ja, ko):
     return _rewritten(ko, _mark_rewrites(ja, ko))
 
 
-def ascii_width(text):
-    """`text` with its full-width digits and Latin letters in ASCII, outside its faces (Ｍ１４ -> M14; ＠ stays)."""
-    return _outside_faces(text, lambda piece: piece.translate(ASCII_WIDTH)) if FULLWIDTH_ALNUM.search(text) else text
+def ascii_width(ja, text):
+    """`text` with its full-width digits and Latin letters in ASCII (Ｍ１４ -> M14; ＠ stays), outside its faces and the faces of the source
+    whose letters stand outside their brackets (ｍ(_ _)ｍ, ｏｒｚ)."""
+    if not FULLWIDTH_ALNUM.search(text):
+        return text
+    kept = copied_face_letters(ja, text)
+    split = re.compile("(" + "|".join(map(re.escape, kept)) + ")") if kept else None
+
+    def rewrite(piece):
+        parts = split.split(piece) if split else [piece]
+        return "".join(part if part in kept else part.translate(ASCII_WIDTH) for part in parts)
+
+    return _outside_faces(text, rewrite)
 
 
 def glue_stages(ja, ko):
@@ -207,7 +217,7 @@ def apply_fixes(ja, ko, terms, glossary):
     for fix in glossary.fixes:
         if fix.when.search(ja) and not (fix.unless and fix.unless.search(ja)):
             replace(fix.old, fix.new, fix.why)
-    for rewrite, why in ((lambda text: ascii_width(text), WIDTH_ASCII), (lambda text: glue_stages(ja, text), STAGE_GLUED)):
+    for rewrite, why in ((lambda text: ascii_width(ja, text), WIDTH_ASCII), (lambda text: glue_stages(ja, text), STAGE_GLUED)):
         rewritten = rewrite(ko)
         if rewritten != ko:
             ko = rewritten
