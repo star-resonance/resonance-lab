@@ -234,6 +234,24 @@ def eval_user_text(template, text, entries):
     return build_prompt(style, "ja-ko", text, [(h.ja, h.ko) for h in hints])
 
 
+def hint_split_report(samples, predictions, raw_outputs, entries):
+    """How many eval lines got a term hint, and chrF / term accuracy of those lines and of the rest (the training-terms
+    and training prompts differ only on the first group; fewer than 5 lines of difference is noise)."""
+    from eval_metrics import evaluate
+
+    hinted = [bool(match_hints(sample["original"], entries)) for sample in samples]
+    lines = ["--- Term hints ---", f"Lines with a term hint: {sum(hinted)} of {len(samples)}"]
+    for name, side in (("with hints", True), ("without hints", False)):
+        picked = [n for n, h in enumerate(hinted) if h == side]
+        if not picked:
+            lines.append(f"  {name:<13}: no lines")
+            continue
+        scores = evaluate([samples[n] for n in picked], [predictions[n] for n in picked], [raw_outputs[n] for n in picked])
+        terms = f"{scores['term_hits']}/{scores['term_total']}" if scores["term_total"] else "-"
+        lines.append(f"  {name:<13}: {len(picked):>3} lines  chrF {scores['standard']['chrf']:5.1f}  terms {terms}")
+    return "\n".join(lines)
+
+
 def chat_messages(template, text):
     """Messages for tokenizer.apply_chat_template: the model's own documented prompt, which is not
     the training format (see training_prompt)."""

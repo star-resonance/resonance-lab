@@ -25,7 +25,7 @@ from dataset_recipe import load_recipe, recipe_path
 from lf_tools import load_profile, model_name, train_config, training_overrides
 from runs import latest_run, read_run
 
-EVAL_PROMPTS = ("training", "chat-template")  # the choices of scripts/llamafactory/eval.py --prompt (a test checks it)
+EVAL_PROMPTS = ("training", "chat-template", "training-terms")  # the choices of scripts/llamafactory/eval.py --prompt (a test checks it)
 DATA_STAGES = [stage.name for stage in pipelines.stages(pipelines.DEFAULT)[:4]]  # Fetch Data .. Update Dataset
 RECIPE_STAGES = DATA_STAGES[2:]  # Preprocessing, Update Dataset: what a recipe changes (it chooses the lines of the training file)
 TRAINER_LOG = "trainer_log.jsonl"
