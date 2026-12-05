@@ -295,3 +295,70 @@ def test_no_coverage_section_without_a_taxonomy(monkeypatch):
     samples = [sample("a", "b", "chat")]
 
     assert "Eval Set Coverage" not in em.format_report(em.evaluate(samples, ["b"]), samples, ["b"])
+
+
+# --- a sample's own terms (a second eval file), and which eval file a run used ----------------------------------------------
+
+ZETA = {"ja": "ゼータ", "accept": ["제타", "제타님"], "register": "chat"}
+
+
+def test_a_sample_term_counts_as_used_when_any_accepted_form_is_in_the_prediction():
+    assert em.term_results("ゼータさん", "제타님 안녕", extra=[ZETA]) == [("ゼータ", "제타 / 제타님", True)]
+    assert em.term_results("ゼータさん", "안녕", extra=[ZETA]) == [("ゼータ", "제타 / 제타님", False)]
+
+
+def test_a_sample_term_is_counted_in_the_run_totals():
+    samples = [{**sample("ゼータさん", "제타님 안녕"), "terms": [ZETA]}, {**sample("ゼータ", "제타"), "terms": [ZETA]}]
+
+    report = em.evaluate(samples, ["제타님 안녕", "안녕"])
+
+    assert (report["term_hits"], report["term_total"]) == (1, 2)
+    assert report["term_misses"][0]["expected"] == "제타 / 제타님"
+
+
+def test_a_sample_term_and_a_fixed_term_both_count_when_both_occur():
+    samples = [{**sample("ゼータと消化", "제타랑 숙제"), "terms": [ZETA]}]
+
+    report = em.evaluate(samples, ["제타랑 숙제"])
+
+    assert (report["term_hits"], report["term_total"]) == (2, 2)
+
+
+def test_a_sample_without_terms_scores_exactly_as_before():
+    plain = em.evaluate(SAMPLES, PREDICTIONS, RAW)
+    with_empty = em.evaluate([{**s, "terms": []} for s in SAMPLES], PREDICTIONS, RAW)
+
+    assert (plain["term_hits"], plain["term_total"]) == (with_empty["term_hits"], with_empty["term_total"]) == (1, 2)
+    assert plain["term_hits_by_register"] == {}
+
+
+def test_term_hits_are_kept_per_register():
+    official = {"ja": "ナッポ", "accept": ["나뽀"], "register": "official"}
+    samples = [{**sample("ゼータとナッポ", "제타랑 나뽀"), "terms": [ZETA, official]}, {**sample("ゼータ", "제타"), "terms": [ZETA]}]
+
+    report = em.evaluate(samples, ["제타랑 나뽀", "안녕"])
+
+    assert report["term_hits_by_register"] == {"chat": [1, 2], "official": [1, 1]}
+
+
+def test_the_report_prints_term_accuracy_by_register_only_when_a_sample_has_one():
+    samples = [{**sample("ゼータ", "제타"), "terms": [ZETA]}]
+    text = em.format_report(em.evaluate(samples, ["제타"]), samples, ["제타"])
+    assert "Term Accuracy by register" in text and "chat" in text
+
+    plain = em.format_report(em.evaluate(SAMPLES, PREDICTIONS, RAW), SAMPLES, PREDICTIONS)
+    assert "Term Accuracy by register" not in plain
+
+
+def test_the_eval_set_tag_is_none_for_the_default_file_and_the_stem_otherwise():
+    assert em.eval_set_tag(em.EVAL_DATASET_PATH) is None
+    assert em.eval_set_tag("x/s4-eval-dataset.jsonl") == "s4-eval-dataset"
+    assert em.eval_set_tag("x/s4.jsonl", default="x/s4.jsonl") is None
+
+
+@pytest.mark.parametrize("terms", [[{"accept": ["제타"]}], [{"ja": "ゼータ", "accept": "제타"}], {"ja": "ゼータ"}])
+def test_load_eval_dataset_refuses_malformed_terms_before_any_generation(tmp_path, terms):
+    path = tmp_path / "eval.jsonl"
+    path.write_text(json.dumps({"original": "ゼータ", "translated": "제타", "terms": terms}, ensure_ascii=False) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="line 1: 'terms'"):
+        em.load_eval_dataset(str(path))

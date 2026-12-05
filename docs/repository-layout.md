@@ -66,7 +66,7 @@ scripts/
     train.py              model: `llamafactory-cli train` into a fresh run dir (`output_dir=` override), log -> <run dir>/train_stdout.log
     merge.py              model: `llamafactory-cli export` (adapter -> full model)
     gguf.py               model: convert to F16 GGUF, quantize to q4_k_m -> model_gguf/
-    eval.py               model: generate on the eval set (--prompt chat-template|training|training-terms; training-terms: --glossary, default s4.json), shared report
+    eval.py               model: generate on the eval set (--prompt chat-template|training|training-terms; training-terms: --glossary, default s4.json; --eval-set PATH, default data/eval/bp-eval-dataset.jsonl, another file tags the output names and is not recorded in MLflow), shared report
     watch_training.py     data: live training monitor (`rich`); TrainingState parses the two logs, tested
 notebooks/            parameter_test.ipynb: one parameter test / a sweep, train -> merge -> eval -> compare -> decide (Jupyter Lab from the project .venv, requirements-notebook.txt); gate_pipeline.ipynb: the dataset pipeline's Gate steps, raw log -> judge (local Kev or llama-server, `BACKEND`) -> draft sample -> probe -> cutoff -> full pass -> recipe preview (Jupyter Lab from `.venv-kev`); both committed with outputs CLEARED (tests/test_notebooks.py)
 configs/llamafactory/<profile>/   train.yaml + merge.yaml per model (tests check they agree)

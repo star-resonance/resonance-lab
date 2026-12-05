@@ -1,4 +1,5 @@
 import json
+import os
 
 import pytest
 
@@ -39,6 +40,26 @@ def test_rows_refuse_a_different_number_of_predictions():
 def test_the_predictions_path_names_the_profile_and_the_prompt(tmp_path):
     path = genai_eval.predictions_path(str(tmp_path), "hy-mt2-1.8b", "training")
     assert path == str(tmp_path / "hy-mt2-1.8b-training.jsonl")
+
+
+def test_the_predictions_and_report_paths_carry_the_eval_set_tag(tmp_path):
+    assert genai_eval.predictions_path("d", "p", "chat-template") == f"d{os.sep}p-chat-template.jsonl"
+    assert genai_eval.predictions_path("d", "p", "chat-template", tag="s4") == f"d{os.sep}p-chat-template-s4.jsonl"
+    assert genai_eval.report_path("d", "p", "chat-template") == f"d{os.sep}p-chat-template.txt"
+    assert genai_eval.report_path("d", "p", "chat-template", tag="s4") == f"d{os.sep}p-chat-template-s4.txt"
+
+
+def test_rows_keep_a_samples_terms_and_a_sample_without_terms_has_none():
+    terms = [{"ja": "ゼータ", "accept": ["제타"], "register": "chat"}]
+    rows = genai_eval.prediction_rows([{**SAMPLES[0], "terms": terms}, SAMPLES[1]], ["a", "b"], ["a", "b"])
+    assert rows[0]["terms"] == terms
+    assert "terms" not in rows[1]
+
+
+def test_old_predictions_without_terms_are_still_read(tmp_path):
+    path = tmp_path / "p.jsonl"
+    path.write_text(json.dumps(row(), ensure_ascii=False) + "\n", encoding="utf-8")
+    assert genai_eval.read_predictions(str(path))[0]["prediction"] == "안녕하세요"
 
 
 def test_predictions_round_trip_as_readable_utf8(tmp_path):

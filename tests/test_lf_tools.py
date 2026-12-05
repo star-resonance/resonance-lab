@@ -985,3 +985,16 @@ def test_hints_are_refused_up_front_for_a_template_without_a_terminology_prompt(
     lf_tools.require_term_hints("hy_dense_1_8b")
     with pytest.raises(ValueError, match="hy-term"):
         lf_tools.require_term_hints("gemma3")
+
+
+def test_the_hint_split_report_counts_a_samples_own_terms_per_group():
+    import glossary
+
+    entries = (glossary.HintEntry("ナッポ", "나뽀", "required", ("나뽀",), False),)
+    terms = [{"ja": "ナッポ", "accept": ["나뽀"], "register": "required"}]
+    samples = [{"original": "ナッポどこ？", "translated": "나뽀 어디?", "terms": terms}, {"original": "こんばんは", "translated": "안녕"}]
+    predictions = ["나뽀 어디?", "안녕"]
+
+    text = lf_tools.hint_split_report(samples, predictions, predictions, entries)
+
+    assert "terms 1/1" in text

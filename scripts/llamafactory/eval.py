@@ -1,9 +1,10 @@
-"""Evaluate the merged model on the eval dataset: `python scripts/llamafactory/eval.py [--prompt ...]`.
+"""Evaluate the merged model on the eval dataset: `python scripts/llamafactory/eval.py [--prompt ...] [--eval-set PATH]`.
 
 Generation lives here (it needs the model and a GPU); the scoring and the report are the shared
 eval_metrics module, the same one the unsloth pipeline uses. The report is printed and saved to
 outputs/eval/<profile>-<prompt>.txt so runs of different models can be compared; the translations are saved beside it as
-<profile>-<prompt>.jsonl for scripts/mlflow_genai_eval.py (per-line scores in MLflow).
+<profile>-<prompt>.jsonl for scripts/mlflow_genai_eval.py (per-line scores in MLflow). Another eval file (--eval-set) adds its
+stem to both names (<profile>-<prompt>-<stem>) and is not recorded on the MLflow run, which keeps the default file's numbers.
 """
 
 import argparse
@@ -12,9 +13,9 @@ import sys
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from config import EVAL_DATASET_PATH, EVAL_MAX_NEW_TOKENS, EVAL_OUTPUT_DIR, GLOSSARY_DIR
-from eval_metrics import comet_score, evaluate, format_report, load_eval_dataset, strip_think
+from eval_metrics import comet_score, eval_set_tag, evaluate, format_report, load_eval_dataset, strip_think
 from glossary import GlossaryError, hint_entries, load_glossary
-from genai_eval import prediction_rows, predictions_path, write_predictions
+from genai_eval import prediction_rows, predictions_path, report_path, write_predictions
 from lf_tools import (add_model_argument, chat_messages, eval_user_text, generate_inputs, hint_split_report, load_profile, model_name,
                       require_term_hints, training_prompt, training_user_text, with_bos)
 from runs import read_merge_record
@@ -36,12 +37,15 @@ def main(argv=None):
                         help="which prompt to evaluate with (default: %(default)s)")
     parser.add_argument("--glossary", default=os.path.join(GLOSSARY_DIR, "s4.json"),
                         help="--prompt training-terms: the glossary whose names are given as term hints (default: %(default)s)")
+    parser.add_argument("--eval-set", default=EVAL_DATASET_PATH,
+                        help="the eval file (one JSON per line: original, translated[, category, terms]; default: %(default)s)")
     add_model_argument(parser)
     args = parser.parse_args(argv)
+    tag = eval_set_tag(args.eval_set)
 
     profile = load_profile(model_name(args.model, fast=args.fast))
     try:
-        samples = load_eval_dataset(EVAL_DATASET_PATH)
+        samples = load_eval_dataset(args.eval_set)
     except (FileNotFoundError, ValueError) as e:
         print(f"[ERROR] {e}")
         sys.exit(1)
@@ -62,6 +66,7 @@ def main(argv=None):
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     print(f"Profile {profile.name} | prompt: {args.prompt} ({PROMPTS[args.prompt]})")
+    print(f"Eval set: {args.eval_set} ({len(samples)} lines)")
     print(f"Loading {profile.merged_dir} ...")
     tokenizer = AutoTokenizer.from_pretrained(profile.merged_dir, trust_remote_code=True)
     model = AutoModelForCausalLM.from_pretrained(
@@ -99,14 +104,17 @@ def main(argv=None):
     print("\n" + report)
 
     os.makedirs(EVAL_OUTPUT_DIR, exist_ok=True)
-    out = os.path.join(EVAL_OUTPUT_DIR, f"{profile.name}-{args.prompt}.txt")
+    out = report_path(EVAL_OUTPUT_DIR, profile.name, args.prompt, tag)
     with open(out, "w", encoding="utf-8") as f:
         f.write(report)
     print(f"\nReport saved: {out}")
-    saved = predictions_path(EVAL_OUTPUT_DIR, profile.name, args.prompt)
+    saved = predictions_path(EVAL_OUTPUT_DIR, profile.name, args.prompt, tag)
     write_predictions(saved, prediction_rows(samples, predictions, raw_outputs))
     print(f"Predictions saved: {saved}  (per-line scores in MLflow: scripts/mlflow_genai_eval.py)")
 
+    if tag is not None:
+        print("[tracking] not recorded: a different eval set (the run keeps the default eval file's numbers)")
+        return
     tracker = open_tracker()
     if resume_stage(tracker, read_merge_record(profile.merged_dir)):  # the run the merged model came from
         metrics, tags = eval_records(scores, comet, args.prompt)
