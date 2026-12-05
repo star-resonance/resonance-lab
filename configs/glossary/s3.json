@@ -1,68 +1,12 @@
 {
- "description": "The translation glossary as data, for translation_check.py / translation_assemble.py. docs/translation-glossary.md is the human version; tests/test_glossary.py keeps the two in step (doc_version, every official Korean name appears in the document). `required`: a line whose Japanese matches `ja` (and not `unless`) must hold `ko` unless it is flagged. `banned`: `ko` must not appear (only when the Japanese matches `when`, if given). `fixes`: a deterministic replacement of a rendering the first pass got wrong (when the Japanese matches `when` and not `unless`).",
+ "description": "The translation glossary as data, for translation_check.py / translation_assemble.py. docs/translation-glossary.md is the human version; tests/test_glossary.py keeps the two in step (doc_version, every official Korean name appears in the document). `required`: a line whose Japanese matches `ja` (and not `unless`) must hold `ko` unless it is flagged. `banned`: `ko` must not appear (only when the Japanese matches `when`, if given). `fixes`: a deterministic replacement of a rendering the first pass got wrong (when the Japanese matches `when` and not `unless`). `terms`: a name in two registers, the client's `official` Korean name and the players' `chat` forms (guide sections 2a and 4b): a line whose Japanese matches `ja_official` must hold `official`; a `ja_chat` match (in the Japanese without its official names) must hold one of `chat` (in the Korean without any official name); the other register's form is a register mismatch. `status: unconfirmed` = the chat form is the S1 form, not yet seen in guild chat.",
  "version": 1,
  "season": "S3",
- "doc_version": "2.0.0",
+ "doc_version": "2.1.0",
  "required": [
-  {
-   "ja": "威咲|イサキ|いさき",
-   "ko": "심판"
-  },
-  {
-   "ja": "森癒",
-   "ko": "치유"
-  },
-  {
-   "ja": "狂音",
-   "ko": "음파"
-  },
-  {
-   "ja": "響奏|協奏|きょうそう",
-   "ko": "협주"
-  },
-  {
-   "ja": "鷹弓",
-   "ko": "매활"
-  },
-  {
-   "ja": "狼弓",
-   "ko": "늑대활"
-  },
-  {
-   "ja": "墓",
-   "ko": "저주받은 무덤"
-  },
-  {
-   "ja": "工場",
-   "ko": "기계화 처리소"
-  },
-  {
-   "ja": "巨塔",
-   "ko": "침식 거탑"
-  },
-  {
-   "ja": "霧海",
-   "ko": "안개 속 사냥터"
-  },
-  {
-   "ja": "珊瑚",
-   "ko": "환해 암초 지대"
-  },
   {
    "ja": "幻夢",
    "ko": "환상꿈"
-  },
-  {
-   "ja": "ワルレ|ワールドレイド",
-   "ko": "월드 보스"
-  },
-  {
-   "ja": "極限",
-   "ko": "극한공간"
-  },
-  {
-   "ja": "迷妄の森|迷森",
-   "ko": "미망의 숲"
   },
   {
    "ja": "継",
@@ -90,10 +34,6 @@
    "ko": "우리보"
   },
   {
-   "ja": "プレデター",
-   "ko": "포식 거미게"
-  },
-  {
    "ja": "デンヴェル",
    "ko": "덴벨"
   },
@@ -112,10 +52,6 @@
   {
    "ja": "デバフ",
    "ko": "디버프"
-  },
-  {
-   "ja": "クロックゲイザー",
-   "ko": "공허 감시자"
   },
   {
    "ja": "チェイスゲーム",
@@ -138,32 +74,12 @@
    "ko": "감정 액션"
   },
   {
-   "ja": "レグディニス遺跡46層",
-   "ko": "시디문 유적 46층"
-  },
-  {
-   "ja": "コインランチャー",
-   "ko": "코인 발사기"
-  },
-  {
    "ja": "武器スキン",
    "ko": "무기 스킨"
   },
   {
-   "ja": "迷妄ダスト",
-   "ko": "미망의 먼지"
-  },
-  {
    "ja": "エリア名声",
    "ko": "지역 명성"
-  },
-  {
-   "ja": "フレイムオーガ",
-   "ko": "화염 오우거"
-  },
-  {
-   "ja": "ブラッドバウル",
-   "ko": "흡혈 모구"
   }
  ],
  "banned": [
@@ -207,6 +123,10 @@
    "ko": "이지만",
    "when": "イージー|イージ",
    "why": "イージーのみ is 이지 난이도만 (이지만 reads as 'although')"
+  },
+  {
+   "ko": "침식 거탑",
+   "why": "the client name is 침식・거탑 유적; players say 거탑"
   }
  ],
  "fixes": [
@@ -276,6 +196,296 @@
    "old": "시보다",
    "new": "정각이다",
    "why": "時報だ -> 정각이다"
+  }
+ ],
+ "terms": [
+  {
+   "ja_official": "狼弓型",
+   "ja_chat": "狼弓",
+   "official": "야수 조련사 계열",
+   "chat": [
+    "늑대활"
+   ],
+   "status": "unconfirmed"
+  },
+  {
+   "ja_official": "鷹弓型",
+   "ja_chat": "鷹弓",
+   "official": "맹금 조련사 계열",
+   "chat": [
+    "매활"
+   ]
+  },
+  {
+   "ja_official": "霜天型",
+   "ja_chat": "霜天",
+   "official": "레이 계열",
+   "chat": [
+    "얼음빔"
+   ],
+   "status": "unconfirmed"
+  },
+  {
+   "ja_official": "氷牙型",
+   "ja_chat": "氷牙",
+   "official": "스피어 계열",
+   "chat": [
+    "얼음창"
+   ],
+   "status": "unconfirmed"
+  },
+  {
+   "ja_official": "月影型",
+   "ja_chat": "月影",
+   "official": "월광의 낫 계열",
+   "chat": [
+    "월광"
+   ]
+  },
+  {
+   "ja_official": "剛身型",
+   "ja_chat": "剛身",
+   "official": "암석 방패 계열",
+   "chat": [
+    "방패"
+   ],
+   "status": "unconfirmed"
+  },
+  {
+   "ja_official": "光砕型",
+   "ja_chat": "光砕",
+   "official": "신성한 방패 계열",
+   "chat": [
+    "방패"
+   ],
+   "status": "unconfirmed"
+  },
+  {
+   "ja_official": "光盾型",
+   "ja_chat": "光盾",
+   "official": "광휘의 축복 계열",
+   "chat": [
+    "광휘"
+   ]
+  },
+  {
+   "ja_official": "威咲型",
+   "ja_chat": "威咲|イサキ|いさき",
+   "official": "숲의 심판 계열",
+   "chat": [
+    "심판"
+   ]
+  },
+  {
+   "ja_official": "森癒型",
+   "ja_chat": "森癒",
+   "official": "숲의 치유 계열",
+   "chat": [
+    "치유"
+   ]
+  },
+  {
+   "ja_official": "蝕・巨塔の遺跡",
+   "ja_chat": "巨塔",
+   "official": "침식・거탑 유적",
+   "chat": [
+    "거탑"
+   ]
+  },
+  {
+   "ja_official": "(?<!蝕・)巨塔の遺跡",
+   "official": "거탑 유적",
+   "chat": [
+    "거탑"
+   ],
+   "note": "documented only: the check never asks for its chat form (a line with 巨塔 alone is the 침식・거탑 유적 entry)"
+  },
+  {
+   "ja_official": "(?:蝕・)?ティナの精神領域",
+   "official": "침식・티나의 정신 세계",
+   "chat": [
+    "침식 티나"
+   ],
+   "status": "unconfirmed",
+   "note": "documented only: the short form ティナ is also the character, so the `required` rule ティナ -> 티나 stays"
+  },
+  {
+   "ja_official": "双炎型",
+   "ja_chat": "双炎",
+   "official": "무상 계열",
+   "chat": [
+    "무상"
+   ]
+  },
+  {
+   "ja_official": "炎舞型",
+   "ja_chat": "炎舞",
+   "official": "적홍 계열",
+   "chat": [
+    "적홍"
+   ]
+  },
+  {
+   "ja_official": "雷刃型",
+   "ja_chat": "雷刃",
+   "official": "발도 계열",
+   "chat": [
+    "발도"
+   ]
+  },
+  {
+   "ja_official": "烈風型",
+   "ja_chat": "烈風",
+   "official": "질풍 계열",
+   "chat": [
+    "질풍"
+   ]
+  },
+  {
+   "ja_official": "乱風型",
+   "ja_chat": "乱風",
+   "official": "난무 계열",
+   "chat": [
+    "난무"
+   ]
+  },
+  {
+   "ja_official": "剛守型",
+   "ja_chat": "剛守",
+   "official": "가드 계열",
+   "chat": [
+    "가드"
+   ],
+   "note": "also an ordinary Korean word: the check may fire on it outside the name; flag a doubtful line"
+  },
+  {
+   "ja_official": "狂音型",
+   "ja_chat": "狂音",
+   "official": "음파 계열",
+   "chat": [
+    "음파"
+   ]
+  },
+  {
+   "ja_official": "響奏型",
+   "ja_chat": "響奏|協奏|きょうそう",
+   "official": "협주 계열",
+   "chat": [
+    "협주"
+   ]
+  },
+  {
+   "ja_official": "呪われし煌墓",
+   "ja_chat": "墓",
+   "official": "저주받은 무덤",
+   "chat": [
+    "무덤"
+   ]
+  },
+  {
+   "ja_official": "機械化工場",
+   "ja_chat": "工場",
+   "official": "기계화 처리소",
+   "chat": [
+    "기계화"
+   ]
+  },
+  {
+   "ja_official": "霧海の猟場",
+   "ja_chat": "霧海",
+   "official": "안개 속 사냥터",
+   "chat": [
+    "사냥터",
+    "안개"
+   ],
+   "note": "사냥터 and 안개 are also ordinary Korean words: the check may fire on them outside the name; flag a doubtful line"
+  },
+  {
+   "ja_official": "珊瑚岩の谷",
+   "ja_chat": "珊瑚",
+   "official": "환해 암초 지대",
+   "chat": [
+    "환해 암초"
+   ],
+   "status": "unconfirmed"
+  },
+  {
+   "ja_official": "極限空間",
+   "ja_chat": "極限",
+   "official": "극한공간",
+   "chat": [
+    "극한"
+   ]
+  },
+  {
+   "ja_official": "迷妄の森",
+   "ja_chat": "迷森",
+   "official": "미망의 숲",
+   "chat": [
+    "미망"
+   ]
+  },
+  {
+   "ja_official": "ワールドレイド",
+   "ja_chat": "ワルレ",
+   "official": "월드 보스",
+   "chat": [
+    "월보"
+   ]
+  },
+  {
+   "ja_chat": "プレデター",
+   "official": "포식 거미게",
+   "chat": [
+    "거미게",
+    "포식"
+   ]
+  },
+  {
+   "ja_chat": "クロックゲイザー",
+   "official": "공허 감시자",
+   "chat": [
+    "감시자"
+   ]
+  },
+  {
+   "ja_official": "レグディニス遺跡46層",
+   "ja_chat": "レグディニス",
+   "official": "시디문 유적 46층",
+   "chat": [
+    "시디문"
+   ]
+  },
+  {
+   "ja_chat": "ブラッドバウル",
+   "official": "흡혈 모구",
+   "chat": [
+    "모구"
+   ]
+  },
+  {
+   "ja_chat": "フレイムオーガ",
+   "official": "화염 오우거",
+   "chat": [
+    "화염"
+   ],
+   "note": "also an ordinary Korean word: the check may fire on it outside the name; flag a doubtful line"
+  },
+  {
+   "ja_chat": "コインランチャー",
+   "official": "코인 발사기",
+   "chat": [
+    "코인"
+   ],
+   "note": "also an ordinary Korean word: the check may fire on it outside the name; flag a doubtful line"
+  },
+  {
+   "ja_chat": "迷妄ダスト",
+   "official": "미망의 먼지",
+   "chat": [
+    "먼지"
+   ],
+   "note": "also an ordinary Korean word: the check may fire on it outside the name; flag a doubtful line"
   }
  ]
 }

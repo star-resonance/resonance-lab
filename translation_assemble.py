@@ -189,7 +189,7 @@ OUTPUT_FORMAT = """
 
 Translate every input row. Write one JSON object per input row to your output file (UTF-8, one per line, `ensure_ascii` off), the same `i`:
 
-    {"i": 123, "ko": "...", "terms": [["巨塔", "침식 거탑"], ["継", "계속"]], "flag": "only when unsure"}
+    {"i": 123, "ko": "...", "terms": [["巨塔", "거탑"], ["継", "계속"]], "flag": "only when unsure"}
 
 - `ko`: the Korean translation (a string). No kana, no kanji.
 - `terms`: every GAME TERM in the line as [Japanese, the Korean you used]; the Korean string must appear verbatim in `ko`. `[]` when none.
