@@ -226,6 +226,22 @@ def test_revise_all_takes_every_line(env):
     assert [r["i"] for r in read(season(env) / "round2" / "in" / rev)] == [1, 3, 5]
 
 
+def test_revise_takes_an_unflagged_line_that_lost_its_sign_and_leaves_a_flagged_one(env, tmp_path):
+    labels = tmp_path / "signs.jsonl"
+    labels.write_text("\n".join(json.dumps({"original": ja, "category": "social", "channel": "PARTY"}, ensure_ascii=False)
+                                for ja in ("ありがとー", "よろしくー")), encoding="utf-8")
+    run(env, "prepare", "--season", "S1", "--labels", str(labels))
+    (name,) = [n[:-6] for n in os.listdir(season(env) / "round1" / "in")]
+    write_out(env, 1, name, [{"i": 1, "ko": "고마워", "terms": []}, {"i": 2, "ko": "잘 부탁해", "terms": [], "flag": "unsure"}])
+    with pytest.raises(SystemExit):
+        run(env, "assemble", "--season", "S1")
+
+    assert run(env, "revise", "--season", "S1") == 0
+
+    (rev,) = os.listdir(season(env) / "round2" / "in")
+    assert read(season(env) / "round2" / "in" / rev) == [{"i": 1, "ch": "P", "cat": "social", "ja": "ありがとー", "prev": "고마워"}]
+
+
 # --- report ------------------------------------------------------------------------------------------------------------------
 
 

@@ -262,3 +262,134 @@ def test_a_longer_official_name_does_not_stand_in_for_a_shorter_one_it_contains(
 
     assert len(check.check_output(inputs((1, "巨塔の遺跡M6")), [row(1, "침식・거탑 유적 M6")], g)) == 1
     assert check.check_output(inputs((1, "巨塔の遺跡M6")), [row(1, "거탑 유적 M6")], g) == []
+
+
+# --- signs stay the source's: ー 〜 ～ ~ (plan DATA-1d, group A) --------------------------------------------------------------
+
+
+def one(ja, ko, **extra):
+    return problems(inputs((1, ja)), [row(1, ko, **extra)])
+
+
+@pytest.mark.parametrize("ja, ko, bad", [
+    ("ありがとー", "고마워ー", False), ("ありがとー", "고마워~", True), ("ありがとー", "고마워", True),
+    ("いくよ〜", "가요〜", False), ("いくよ〜", "가요~", True), ("いくよ〜", "가요～", True),
+    ("5～10人", "5～10명", False), ("5～10人", "5~10명", True),
+    ("いくよ~", "가요~", False), ("いくよ~", "가요〜", True),
+])
+def test_a_lengthening_mark_or_wave_dash_keeps_the_sign_of_the_source(ja, ko, bad):
+    found = one(ja, ko)
+
+    if bad:
+        assert len(found) == 1 and found[0].startswith("i=1:") and "sign mismatch" in found[0]
+    else:
+        assert found == []
+
+
+def test_a_sign_turned_into_a_tilde_names_both_signs():
+    (found,) = one("ありがとー", "고마워~")
+
+    assert "ー" in found and "~" in found
+
+
+@pytest.mark.parametrize("ja, ko", [("サポーターです", "서포터예요"), ("ヒーラーお願い", "힐러 부탁")])
+def test_the_long_vowel_mark_inside_a_katakana_word_is_no_sign(ja, ko):
+    assert one(ja, ko) == []
+
+
+@pytest.mark.parametrize("text, matches", [
+    ("ねー", True), ("了解ー", True), ("っー", True), ("ぁー", True),
+    ("ケー", False), ("ッー", False), ("ツッー", False), ("Aー", False), ("1ー", False), ("ねｰ", False),
+])
+def test_a_lengthening_mark_follows_a_hiragana_or_a_kanji(text, matches):
+    assert bool(check.LENGTHENING.search(text)) == matches
+
+
+@pytest.mark.parametrize("ko, missing", [("잘 부탁해ー, 가요〜", None), ("잘 부탁해ー, 가요~", "〜"), ("잘 부탁해~, 가요〜", "ー"),
+                                         ("잘 부탁해~, 가요~", "ー〜")])
+def test_two_kinds_of_sign_in_a_line_give_one_problem_naming_what_is_missing(ko, missing):
+    found = one("よろしくー、いくよ〜", ko)
+
+    if missing is None:
+        assert found == []
+    else:
+        assert len(found) == 1 and f"missing {missing}," in found[0]
+
+
+def test_a_tilde_added_where_the_source_has_no_sign_is_not_this_rule():
+    assert one("いくよ", "가요~") == []
+
+
+def test_a_flagged_line_is_exempt_from_the_sign_rule():
+    assert one("ありがとー", "고마워~", flag="unsure") == []
+    assert len(one("ありがとー", "고마워~")) == 1
+
+
+# --- ！ and ？ keep their width (group B) --------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("ja, ko, bad", [
+    ("ありがとう！", "고마워요！", False), ("ありがとう！", "고마워요!", True),
+    ("本当？", "정말？", False), ("本当？", "정말?", True),
+    ("いくよ！？", "가요！？", False), ("いくよ！？", "가요!?", True),
+    ("すごい！！", "대박！！", False), ("すごい！！", "대박!!", True),
+    ("OK!", "OK!", False), ("OK!", "OK！", True), ("OK!", "좋아", True), ("いくよ", "가요!", False),
+    ("やった！OK!", "해냈다！ OK!", False), ("やった！OK!", "해냈다! OK!", True),
+])
+def test_an_exclamation_or_question_mark_keeps_the_width_of_the_source(ja, ko, bad):
+    found = one(ja, ko)
+
+    if bad:
+        assert len(found) == 1 and found[0].startswith("i=1:") and "punctuation mismatch" in found[0]
+    else:
+        assert found == []
+
+
+def test_a_punctuation_mismatch_names_the_source_mark_and_the_korean_one():
+    (found,) = one("ありがとう！", "고마워요!")
+    assert "！" in found and "!" in found
+    (found,) = one("いくよ！？", "가요!?")
+    assert "！" in found and "？" in found
+
+
+# --- a kaomoji is copied unchanged (group C) -----------------------------------------------------------------------------------
+
+
+def test_kana_inside_a_face_copied_from_the_source_is_not_japanese_left():
+    assert one("お疲れ(*´ヮ｀*)", "수고(*´ヮ｀*)") == []
+    assert any("kaomoji changed" in p for p in one("お疲れ(*´ヮ｀*)", "수고(*´ワ｀*)"))
+    (found,) = one("お疲れ(*´ヮ｀*)", "수고")
+    assert "kaomoji changed" in found
+
+
+def test_a_face_that_is_not_in_the_source_gets_no_allowance():
+    (found,) = one("お疲れ", "수고(*´ヮ｀*)")
+
+    assert "Japanese characters left" in found
+
+
+@pytest.mark.parametrize("ja, ko", [("いくよ(^_^)", "가요"), ("ヽ(^∀^)ノ", "ヽ(^∀^)ノ"), ("（休憩あり）", "（휴식 있음）"), ("(はい)", "(네)"),
+                                    ("(´ー｀)", "(´ー｀)")])
+def test_a_face_without_kana_or_a_comment_in_brackets_is_left_alone(ja, ko):
+    assert one(ja, ko) == []
+
+
+def test_a_flagged_line_may_drop_a_face_but_not_leave_kana():
+    assert one("お疲れ(*´ヮ｀*)", "수고", flag="unsure") == []
+    assert any("Japanese characters left" in p for p in one("お疲れ(*´ヮ｀*)", "수고ね", flag="unsure"))
+
+
+# --- what the build driver and `revise` read from a problem (A9, A10) ----------------------------------------------------------
+
+
+@pytest.mark.parametrize("ja, ko", [("ありがとー", "고마워~"), ("ありがとー", "고마워"), ("いくよ〜", "가요~"), ("よろしくー、いくよ〜", "잘 부탁해~, 가요~"),
+                                    ("ありがとう！", "고마워요!"), ("いくよ！？", "가요!?"), ("OK!", "좋아"), ("お疲れ(*´ヮ｀*)", "수고")])
+def test_a_new_problem_starts_with_its_id_and_is_no_old_kind(ja, ko):
+    for p in one(ja, ko):
+        assert re.match(r"^i=\d+:", p)
+        assert not any(old in p for old in ("register mismatch", "but the Korean has no", ": contains '"))
+
+
+@pytest.mark.parametrize("ja, ko", [("ありがとー", "고마워~"), ("ありがとー", "고마워ー"), ("いくよ〜", "가요~"), ("いくよ〜", "가요〜")])
+def test_final_lines_get_the_same_sign_check(ja, ko):
+    assert check.check_lines([{"i": 1, "original": ja, "translated": ko}], GLOSSARY) == one(ja, ko)
