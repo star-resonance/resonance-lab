@@ -316,8 +316,15 @@ def test_a_decided_name_inside_another_word_is_not_matched(season, ja):
     terms = [t for t in g.terms if t.official in ("프로스트 메이지", "무쇠 이빨")]
 
     assert len(decided) == 2 and len(terms) == 2
-    assert not [rule for rule in decided if rule.ja.search(ja)]
+    assert not [rule for rule in decided if rule.ja.search(ja) and not (rule.unless and rule.unless.search(ja))]
     assert not [t for t in terms if t.ja_chat.search(ja) and not (t.unless and t.unless.search(ja))]
+
+
+@pytest.mark.parametrize("season", ["S3", "S4"])
+def test_the_decided_names_leave_the_term_hints_readable(season):
+    entries = glossary.hint_entries(shipped(season))  # PRM-1: every hinted entry must be literal text
+
+    assert entries and not [e for e in entries if e.ko in ("바다", "P", "프로스트", "이빨")]  # one character, or an `unless`: no hint
 
 
 @pytest.mark.parametrize("season", ["S3", "S4"])
