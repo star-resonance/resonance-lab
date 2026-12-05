@@ -44,6 +44,49 @@ def japanese_left(text):
     return JAPANESE.search(text) is not None
 
 
+def _blank(text, pattern_or_strings):
+    """`text` with each match (a compiled pattern) or each string (a list, longest first) replaced by as many spaces."""
+    if hasattr(pattern_or_strings, "sub"):
+        return pattern_or_strings.sub(lambda m: " " * len(m.group()), text)
+    for s in sorted(pattern_or_strings, key=len, reverse=True):
+        text = text.replace(s, " " * len(s))
+    return text
+
+
+def _register_problems(i, ja, ko, terms):
+    """A full official Japanese name needs the official Korean name, a players' short form the Korean chat form (guide section 2a).
+
+    The chat forms are searched in the Japanese without its official names (威咲型 is not also a 威咲), and in the Korean without its official
+    names (숲의 심판 계열 is not also a 심판). The other register's form is a "register mismatch"; neither form is a missing name.
+    """
+    ja_chat_text, ko_chat_text = ja, _blank(ko, [t.official for t in terms])
+    for t in terms:
+        if t.ja_official:
+            ja_chat_text = _blank(ja_chat_text, t.ja_official)
+    found = []
+    for t in terms:
+        if t.unless and t.unless.search(ja):
+            continue
+        said = f"{ja[:40]!r} -> {ko[:50]!r}"
+        chat_in_ko = [form for form in t.chat if form in ko_chat_text]
+        # a longer official name that contains this one (침식・거탑 유적 holds 거탑 유적) does not stand in for it
+        ko_official_text = _blank(ko, [other.official for other in terms if other.official != t.official and t.official in other.official])
+        if t.ja_official and t.ja_official.search(ja) and t.official not in ko_official_text:
+            if chat_in_ko:
+                found.append(f"i={i}: register mismatch: the Japanese has the official name {t.ja_official.pattern!r}, so the Korean needs "
+                             f"'{t.official}', not the players' form '{chat_in_ko[0]}': {said}")
+            else:
+                found.append(f"i={i}: the Japanese has {t.ja_official.pattern!r} but the Korean has no '{t.official}': {said}")
+        if t.ja_chat and t.ja_chat.search(ja_chat_text) and not chat_in_ko:
+            forms = " / ".join(f"'{form}'" for form in t.chat)
+            if t.official in ko:
+                found.append(f"i={i}: register mismatch: the Japanese has the players' form {t.ja_chat.pattern!r}, so the Korean needs {forms}, "
+                             f"not the official name '{t.official}': {said}")
+            else:
+                found.append(f"i={i}: the Japanese has {t.ja_chat.pattern!r} but the Korean has no {forms}: {said}")
+    return found
+
+
 def _glossary_problems(i, ja, ko, flagged, glossary):
     found = []
     if japanese_left(ko):
@@ -51,6 +94,8 @@ def _glossary_problems(i, ja, ko, flagged, glossary):
     for rule in glossary.required:
         if rule.ja.search(ja) and not (rule.unless and rule.unless.search(ja)) and rule.ko not in ko and not flagged:
             found.append(f"i={i}: the Japanese has {rule.ja.pattern!r} but the Korean has no '{rule.ko}': {ja[:40]!r} -> {ko[:50]!r}")
+    if not flagged:
+        found += _register_problems(i, ja, ko, glossary.terms)
     for rule in glossary.banned:
         if rule.ko in ko and (rule.when is None or rule.when.search(ja)):
             found.append(f"i={i}: contains '{rule.ko}' ({rule.why}): {ko[:60]!r}")
@@ -58,7 +103,8 @@ def _glossary_problems(i, ja, ko, flagged, glossary):
 
 
 def check_lines(rows, glossary):
-    """Problems of final rows `{i, original, translated, flag?}`: Japanese left, required names missing, banned renderings."""
+    """Problems of final rows `{i, original, translated, flag?}`: Japanese left, required names missing, a term in the wrong register,
+    banned renderings."""
     found = []
     for r in rows:
         found += _glossary_problems(r["i"], r["original"], r["translated"], bool(r.get("flag")), glossary)

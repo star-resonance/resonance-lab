@@ -1,13 +1,14 @@
 # Translation glossary — Japanese chat → Korean
 
-**Version:** 2.0.0 · **Season:** S3+S4 (2026-12)
+**Version:** 2.1.0 · **Season:** S3+S4 (2026-12)
 
 How Japanese *Blue Protocol: Star Resonance* chat is translated into Korean for resonance-lab's data. Read by people and given
 as the brief to translation agents. It holds terms and rules only — never chat lines (no data in git, `tests/test_docs.py`).
 
 **Authority** — when two entries disagree, the higher one wins:
 
-1. **Official** — the game's own Korean names, supplied by the maintainer (or the S4 client names, section 4a). Never varied, never abbreviated.
+1. **Official** — the game's own Korean names, supplied by the maintainer (or the S4 client names, sections 4a and 4b). Never varied. Players' short
+   forms are the chat forms of section 4b (and of section 3's Korean column): which one a line takes is section 2a.
 2. **Maintainer-fixed** — decided by the maintainer for the app's Korean players.
 3. **Convention** — decided while translating season 1; stable, but open to change (a changelog row says when).
 4. **Observed** — the generated table at the end: what the first pass used, with counts. A guess until promoted.
@@ -25,7 +26,7 @@ Season 1 translated them anyway (60 lines, the first batches did not skip them):
 
 ## 2. Style rules
 
-1. **Meaning-faithful, natural chat.** Not literal, not formal prose. Keep the register: polite Japanese (です/ます) → 해요체 or 합쇼체; casual → 반말.
+1. **Meaning-faithful, natural chat.** Not literal, not formal prose. Keep the politeness register (not the name register of section 2a): polite Japanese (です/ます) → 해요체 or 합쇼체; casual → 반말.
    Keep the tone and the emoticons. Add nothing, drop nothing, explain nothing (no 구함/모집 if the source has no such word).
 2. **Laughter and reactions:** `ｗ` `w` `草` `笑` → `ㅋㅋ` (as many as the source suggests); `泣` → `ㅠㅠ`; short reactions (すご, えぐ, やば) → 대박, 미쳤다, 헐…
    Greetings and farewells → the Korean game-chat formula (안녕하세요, 수고하셨습니다, 잘 부탁드립니다).
@@ -39,9 +40,21 @@ Season 1 translated them anyway (60 lines, the first batches did not skip them):
 7. **Garbled, cut off or ambiguous** → best reading plus a short English `flag`; never skip a line.
 8. **Typos of the poster are read correctly:** `MN` → `NM`; `NA始` → `NM 시작`.
 
+## 2a. Register: the official name or the players' form
+
+Players shorten names. A game name has two Korean forms: the **official name** of the client (sections 4a, 4b) and the **chat form**
+Korean players type (sections 3, 4b). The translation follows the Japanese:
+
+1. A full official Japanese name → the official name: 威咲型 → 숲의 심판 계열, 呪われし煌墓 → 저주받은 무덤.
+2. A short Japanese form → the chat form: 威咲 → 심판, 墓 → 무덤, 巨塔 → 거탑. A katakana name written the same in both (プレデター) is a short form → 거미게.
+3. The other way round is wrong: 威咲 → 숲의 심판 계열 and 威咲型 → 심판 are each a **register mismatch** (`translation_check.py` fails the line; a flagged line is exempt).
+4. A chat form keeps the distinctive word of the official name (숲의 **심판** 계열 → 심판, 저주받은 **무덤** → 무덤); section 4b gives the origin
+   of each. A name not listed follows the same rule and is reported as a term. A chat form marked `unconfirmed` is used as listed.
+
 ## 3. Official: classes and subclasses
 
-Players often write only the subclass, or a one-kanji short form.
+Players often write only the subclass, or a one-kanji short form. The Korean column holds the players' chat forms; the client names
+(… 계열, used for the 型 names) are in section 4b.
 
 | Class (Korean) | Class (Japanese) | Subclass (Korean) | Subclass (Japanese) |
 |---|---|---|---|
@@ -69,7 +82,7 @@ Short forms seen in chat:
 | 咲狂 | 심판·음파 |
 | フロスト, オラクル alone | the full class name (프로스트 메이지, 실반 오라클) |
 
-`森` inside `迷妄の森` / `迷森` is the dungeon (미망의 숲), never the healer subclass. `ギター` ("guitar healer") is probably 음파 or 협주: with only
+`森` inside `迷妄の森` / `迷森` is the dungeon (미망의 숲 / 미망, section 4b), never the healer subclass. `ギター` ("guitar healer") is probably 음파 or 협주: with only
 `ギター` written, keep 기타 and flag it (open question below).
 
 ## 4. Official: content
@@ -78,31 +91,32 @@ Short forms seen in chat:
 |---|---|---|
 | 개척 | 開拓 | 開拓局 → 개척국, 開拓依頼 → 개척 의뢰 (개척국 is a convention, see open questions) |
 | 불안정 | 不安定 | 不安定な空間 → 불안정한 공간 |
-| 월드 보스 | ワールドレイド, ワルレ | |
-| 극한공간 | 極限空間, 極限 | |
+| 월드 보스 | ワールドレイド | the short form ワルレ is 월보 (section 4b) |
+| 극한공간 | 極限空間 | the short form 極限 is 극한 (section 4b) |
 | 우리보 | ウリボ, ウリ坊 | ウリボ箱 → 우리보 상자 |
-| 미망의 숲 | 迷妄の森, 迷森, 迷妄 | 迷妄クエスト → 미망 퀘스트 |
+| 미망의 숲 | 迷妄の森 | the short form 迷森 is 미망 (section 4b); 迷妄クエスト → 미망 퀘스트 |
 | 환상꿈 레이드 | 幻夢レイド | stages below |
 
 **환상꿈 레이드 stages:** 시작 = 始 · **계속 = 継** (not 계승) · 종결 = 終. 継NM → `계속 NM`, 始継NM → `시작·계속 NM`, 終NM → `종결 NM`, 始継終 → `시작·계속·종결`.
 
-**극한공간 dungeons** — the full official name every time:
+**극한공간 dungeons** — the official name for the full Japanese name, the players' chat form for a short one (section 2a; origins in 4b):
 
-| Korean | Japanese (all the ways it is written) |
-|---|---|
-| 저주받은 무덤 | 呪われし煌墓, 墓, お墓, 煌墓 |
-| 기계화 처리소 | 機械化工場, 工場 |
-| 침식 티나 | 蝕・ティナの精神領域, ティナ **when it is the dungeon** (ティナM6, ティナ周回, ティナ14強度) |
-| 안개 속 사냥터 | 霧海の猟場, 霧海, 猟場, 狩場 |
-| 침식 거탑 | 蝕・巨塔の遺跡, 巨塔, 塔 (as a dungeon short form) |
-| 환해 암초 | 珊瑚岩の谷, 珊瑚, 珊瑚岩; nickname ナッポ → 나뽀 (ナッポM6 → 나뽀 M6) |
+| Korean official | Japanese official | Short forms → Korean chat form |
+|---|---|---|
+| 저주받은 무덤 | 呪われし煌墓 | 墓, お墓, 煌墓 → 무덤 |
+| 기계화 처리소 | 機械化工場 | 工場 → 기계화 |
+| 침식・티나의 정신 세계 | 蝕・ティナの精神領域 | ティナ **when it is the dungeon** (ティナM6, ティナ周回, ティナ14強度) → 침식 티나 |
+| 안개 속 사냥터 | 霧海の猟場 | 霧海, 猟場, 狩場 → 사냥터 or 안개 |
+| 침식・거탑 유적 (巨塔の遺跡: 거탑 유적) | 蝕・巨塔の遺跡 | 巨塔, 塔 (as a dungeon short form) → 거탑 (never 침식 거탑) |
+| 환해 암초 지대 | 珊瑚岩の谷 | 珊瑚, 珊瑚岩 → 환해 암초; nickname ナッポ → 나뽀 (ナッポM6 → 나뽀 M6) |
 
 Plain `티나` is the character / Imagine ティナ (`T1:ティナアル`, `ティナ5凸`, `ティナしかない`).
 
 ## 4a. Official: season 4 client names (and what S3 used)
 
 These names are the Korean text of the season 4 game client, looked up in a third-party extract of its data table (not part of this
-repository; names only). Where they and sections 3, 4 or 6 name the same thing, this table wins: e.g. プレデター is 포식 거미게, not 프레데터.
+repository; names only). Where they and sections 3, 4 or 6 name the same thing, this table wins: e.g. 呪われし煌墓 is 저주받은 무덤. The
+names marked `a term` have a players' short form too: a short Japanese form takes it (section 2a), e.g. プレデター → 거미게, not 포식 거미게 or 프레데터.
 `enforced in` says which season's glossary file (`configs/glossary/s3.json`, `s4.json`) requires the name; `not enforced` rows are
 the official name all the same, only not checked (an ordinary word, or a short name that also occurs inside other words).
 
@@ -113,34 +127,34 @@ the official name all the same, only not checked (an ordinary word, or a short n
 | 銀ナッポ | 나뽀・은빛 | S3, S4 |
 | 金ナッポ | 나뽀・금빛 | S3, S4 |
 | ウリボ | 우리보 | S3, S4 |
-| 珊瑚岩の谷 (珊瑚) | 환해 암초 지대 | S3, S4 |
-| プレデター | 포식 거미게 | S3, S4 |
+| 珊瑚岩の谷 | 환해 암초 지대 | S3, S4 (a term, section 4b) |
+| プレデター | 포식 거미게 | S3, S4 (a term, section 4b) |
 | デンヴェル | 덴벨 | S3, S4 |
 | ファルファラ | 파파라 | S3, S4 |
 | アルーナ | 아이로나 | S3, S4 |
 | アンコール | 앵콜 | S3, S4 |
 | デバフ | 디버프 | S3, S4 |
-| クロックゲイザー | 공허 감시자 | S3, S4 |
+| クロックゲイザー | 공허 감시자 | S3, S4 (a term, section 4b) |
 | チェイスゲーム | 신비한 술래잡기 | S3, S4 |
 | 峠の牙 | 산등엄니 | S3, S4 |
 | スターリー島 | 유성도 | S3, S4 |
 | ファントムダッシュ | 환영 돌진 | S3, S4 |
 | エモート | 감정 액션 | S3, S4 |
-| レグディニス遺跡46層 | 시디문 유적 46층 | S3, S4 |
-| コインランチャー | 코인 발사기 | S3, S4 |
+| レグディニス遺跡46層 | 시디문 유적 46층 | S3, S4 (a term, section 4b) |
+| コインランチャー | 코인 발사기 | S3, S4 (a term, section 4b) |
 | 武器スキン | 무기 스킨 | S3, S4 |
-| 迷妄ダスト | 미망의 먼지 | S3, S4 |
+| 迷妄ダスト | 미망의 먼지 | S3, S4 (a term, section 4b) |
 | エリア名声 | 지역 명성 | S3, S4 |
-| フレイムオーガ | 화염 오우거 | S3, S4 |
-| ブラッドバウル | 흡혈 모구 | S3, S4 |
-| 機械化工場 | 기계화 처리소 | S3, S4 (the `工場` rule) |
-| 迷妄の森 | 미망의 숲 | S3, S4 (the S1 rule) |
+| フレイムオーガ | 화염 오우거 | S3, S4 (a term, section 4b) |
+| ブラッドバウル | 흡혈 모구 | S3, S4 (a term, section 4b) |
+| 機械化工場 | 기계화 처리소 | S3, S4 (a term, section 4b) |
+| 迷妄の森 | 미망의 숲 | S3, S4 (a term, section 4b) |
 | ラプシス | 라프시스 | S4 |
 | ゴブリン衛士 | 고블린 호위병 | S4 |
 | エビキノコ | 새우버섯 | S4 |
 | サンダーオーガ | 번개 오우거 | S4 |
-| フロストオーガ | 서리 오우거 | S4 |
-| 遠天の神檻 | 먼 하늘의 신단 | S4 |
+| フロストオーガ | 서리 오우거 | S4 (a term, section 4b) |
+| 遠天の神檻 | 먼 하늘의 신단 | S4 (a term, section 4b) |
 | ミーン | 민 | not enforced |
 | トロール | 트롤 | not enforced |
 | スターリー | 유성 | not enforced |
@@ -148,12 +162,62 @@ the official name all the same, only not checked (an ordinary word, or a short n
 | 山賊 | 산적 | not enforced |
 | キノコ | 버섯 | not enforced |
 
-**Not used yet (open, for the maintainer):** the client names some things differently from sections 3 and 4, and the doubt is whether
-chat means the same thing. Until answered, sections 3 and 4 stand and the S3/S4 rules keep them:
-the class files' talent lines (狼弓型 야수 조련사 계열, 鷹弓型 맹금 조련사 계열, 霜天型 레이 계열, 氷牙型 스피어 계열, 月影型 월광의 낫 계열,
-剛身型 암석 방패 계열, 光砕型 신성한 방패 계열, 光盾型 광휘의 축복 계열, 威咲型 숲의 심판 계열, 森癒型 숲의 치유 계열) against the subclass
-names of section 3; 蝕・巨塔の遺跡 침식・거탑 유적 and 巨塔の遺跡 거탑 유적 against 巨塔 → 침식 거탑; 蝕・ティナの精神領域 침식・티나의 정신 세계
-against 침식 티나; 護符 탈리스만 against 부적; ムーク 몽둥이 무크 (one monster) against 무크.
+The names the client gives differently from sections 3 and 4 (the 型 talent lines, the full dungeon names, 護符, ムーク) are
+answered by the register rule (section 2a): the client name for the full Japanese name, the players' form for the short one, both in section 4b.
+
+## 4b. Official names and chat forms
+
+The client's name (**Korean official**, for the full Japanese name) and the players' short form (**Korean chat**, for the Japanese short form),
+by section 2a: the 14 names the S4 client gives differently from season 1, the 8 other subclass lines, and the dungeon and monster short forms.
+`Guild rows` are counts in the maintainer's Korean guild chat (30,888 distinct rows, 2026-09-30 to 2026-12): rows where the form starts a
+word / rows that contain it, for the chat form, then for the official name. `confirmed` = the chat form has at least 5 such rows and at least
+twice the official name's. `—` = the Japanese is one word in both registers: the line takes the chat form. `configs/glossary/s3.json` and
+`s4.json` hold these as `terms`; `not enforced` rows are documented only.
+
+| Japanese official | Korean official | Japanese chat | Korean chat | Origin of the chat form | Guild rows (chat / official) | Status |
+|---|---|---|---|---|---|---|
+| 狼弓型 | 야수 조련사 계열 | 狼弓 | 늑대활 | the S1 form: the weapon (늑대 + 활) | 1/1 / 0/0 | unconfirmed |
+| 鷹弓型 | 맹금 조련사 계열 | 鷹弓 | 매활 | 매 (鷹) + 활, the S1 form | 28/31 / 0/0 | confirmed |
+| 霜天型 | 레이 계열 | 霜天 | 얼음빔 | the S1 form: the ice beam (레이) | 1/1 / bare 레이 13 (244 inside other words) | unconfirmed |
+| 氷牙型 | 스피어 계열 | 氷牙 | 얼음창 | the S1 form: the ice spear (스피어) | 2/2 / 0/0 | unconfirmed |
+| 月影型 | 월광의 낫 계열 | 月影 | 월광 | **월광**의 낫 계열 | 57/63 / 0/0 | confirmed |
+| 剛身型 | 암석 방패 계열 | 剛身 | 방패 | 암석 **방패** 계열 | 0/1 / 0/0 | unconfirmed |
+| 光砕型 | 신성한 방패 계열 | 光砕 | 방패 | 신성한 **방패** 계열 (the same form as 剛身) | 0/1 / 0/0 | unconfirmed |
+| 光盾型 | 광휘의 축복 계열 | 光盾 | 광휘 | **광휘**의 축복 계열 | 27/28 / 0/0 | confirmed |
+| 威咲型 | 숲의 심판 계열 | 威咲, イサキ, いさき | 심판 | 숲의 **심판** 계열 | 84/96 / 0/0 | confirmed |
+| 森癒型 | 숲의 치유 계열 | 森癒 | 치유 | 숲의 **치유** 계열 | 13/17 / 1/1 | confirmed |
+| 蝕・巨塔の遺跡, 巨塔の遺跡 | 침식・거탑 유적, 거탑 유적 | 巨塔 | 거탑 | 침식・**거탑** 유적 (the S1 form 침식 거탑 has 0/0 and is banned) | 68/73 / 0/0 | confirmed |
+| 蝕・ティナの精神領域 | 침식・티나의 정신 세계 | ティナ (the dungeon) | 침식 티나 | the S1 form; ティナ is also the character, so the check keeps ティナ → 티나 | 0/0 / 0/0 | unconfirmed |
+| — | 탈리스만 | 護符 | 부적 | the S1 convention (section 6); the few rows lean to the official name | 1/1 / 2/3 | unconfirmed, not enforced |
+| — | 몽둥이 무크 | ムーク | 무크 | the family name (some rows are 무크 두목) | 17/18 / 0/0 | confirmed, not enforced |
+| 双炎型 | 무상 계열 | 双炎 | 무상 | **무상** 계열 | 39/45 / 0/0 | confirmed |
+| 炎舞型 | 적홍 계열 | 炎舞 | 적홍 | **적홍** 계열 | 48/52 / 0/0 | confirmed |
+| 雷刃型 | 발도 계열 | 雷刃 | 발도 | **발도** 계열 | 57/58 / 0/0 | confirmed |
+| 烈風型 | 질풍 계열 | 烈風 | 질풍 | **질풍** 계열 | 11/11 / 0/0 | confirmed |
+| 乱風型 | 난무 계열 | 乱風 | 난무 | **난무** 계열 | 8/9 / 0/0 | confirmed |
+| 剛守型 | 가드 계열 | 剛守 | 가드 | **가드** 계열; also an ordinary word | 8/11 / 0/0 | confirmed |
+| 狂音型 | 음파 계열 | 狂音 | 음파 | **음파** 계열 | 66/83 / 0/0 | confirmed |
+| 響奏型 | 협주 계열 | 響奏, 協奏, きょうそう | 협주 | **협주** 계열 | 135/155 / 0/0 | confirmed |
+| 呪われし煌墓 | 저주받은 무덤 | 墓 | 무덤 | 저주받은 **무덤** | 85/89 / 1/1 | confirmed |
+| 機械化工場 | 기계화 처리소 | 工場 | 기계화 | **기계화** 처리소 | 23/23 / 1/1 | confirmed |
+| 霧海の猟場 | 안개 속 사냥터 | 霧海 | 사냥터 or 안개 | **안개** 속 **사냥터**; both also ordinary words | 6/6 and 5/7 / 0/0 | confirmed |
+| 珊瑚岩の谷 | 환해 암초 지대 | 珊瑚 | 환해 암초 | the S1 form; no shorter form reaches 5 rows (환해 0/3) | 0/0 / 0/0 | unconfirmed |
+| 極限空間 | 극한공간 | 極限 | 극한 | **극한**공간 | 47/48 / 0/0 | confirmed |
+| 迷妄の森 | 미망의 숲 | 迷森 | 미망 | **미망**의 숲 | 5/5 / 1/1 | confirmed |
+| ワールドレイド | 월드 보스 | ワルレ | 월보 | **월**드 **보**스 (월드보스 2/2 is the same name unspaced) | 32/33 / 0/0 | confirmed |
+| — | 포식 거미게 | プレデター | 거미게 or 포식 | **포식** **거미게** | 29/34 and 18/20 / 0/0 | confirmed |
+| — | 공허 감시자 | クロックゲイザー | 감시자 | 공허 **감시자** | 15/18 / 2/2 | confirmed |
+| レグディニス遺跡46層 | 시디문 유적 46층 | レグディニス | 시디문 | **시디문** 유적 46층 | 45/47 / 0/0 | confirmed |
+| — | 흡혈 모구 | ブラッドバウル | 모구 | 흡혈 **모구** | 21/26 / 2/2 | confirmed |
+| — | 화염 오우거 | フレイムオーガ | 화염 | **화염** 오우거; also an ordinary word | 9/9 / 0/0 | confirmed |
+| — | 코인 발사기 | コインランチャー | 코인 | **코인** 발사기; also an ordinary word | 5/12 / 0/0 | confirmed |
+| — | 미망의 먼지 | 迷妄ダスト | 먼지 | 미망의 **먼지**; also an ordinary word | 6/7 / 0/0 | confirmed |
+| — (S4 only) | 서리 오우거 | フロストオーガ | 서리 | **서리** 오우거; also an ordinary word | 23/26 / 2/2 | confirmed |
+| — (S4 only) | 먼 하늘의 신단 | 遠天の神檻 | 신단 | 먼 하늘의 **신단** | 7/7 / 1/1 | confirmed |
+
+The 8 unconfirmed chat forms (狼弓, 霜天, 氷牙, 剛身, 光砕, the ティナ dungeon, 護符, 珊瑚) are the S1 forms, used as listed until a
+season's guild chat confirms or replaces them (DATA-1b counts them). A chat form that is also an ordinary word may make the check fire
+outside the name: flag such a line.
 
 ## 5. Maintainer-fixed
 
@@ -216,19 +280,19 @@ Raid mechanics and party talk:
 | お花摘み / トイレ | 화장실 | | 了解 | 알겠습니다 / 알겠어요 / 알겠어 (match the register) |
 | おつ / お疲れ | 수고하셨습니다 / 수고~ (match the register) | | | |
 
-Places, bosses and characters — transliterate by sound unless listed: 浮島 → 부유섬, 千夢 → 천몽, 幻夢 → 환상꿈, アルーナ → 아루나, ファルファラ → 팔파라 (not
-official), バジ → 바지, プレデター → 프레데터, クロックゲイザー → 클락 게이저, ブラッドバウル → 블러드 바울, 毛玉 → 털뭉치, 金ぽ → 금포.
+Places, bosses and characters — transliterate by sound unless listed: 浮島 → 부유섬, 千夢 → 천몽, 幻夢 → 환상꿈, アルーナ → 아이로나, ファルファラ → 파파라
+(the client names, section 4a), バジ → 바지, 毛玉 → 털뭉치, 金ぽ → 금포; プレデター → 거미게, クロックゲイザー → 감시자, ブラッドバウル → 모구 (the players' forms of
+포식 거미게, 공허 감시자, 흡혈 모구, section 4b).
 
 ## 7. Open questions (answer, then record the answer in the changelog)
 
 | Term | Current handling | Question |
 |---|---|---|
 | ギター | 기타, flagged | The 음파 or 협주 Beat Performer? |
-| 遺跡 alone | 유적 (85 uses; 2 as 침식 거탑) | Does a bare 遺跡 in a dungeon list mean 침식 거탑 (遺跡46F kept as 유적)? |
+| 遺跡 alone | 유적 | Does a bare 遺跡 in a dungeon list mean the tower (거탑, section 4b; 遺跡46F kept as 유적)? |
 | 開拓局 | 개척국 | The glossary only has 開拓; is 개척국 right? |
 | 放置若葉 | 방치 새싹 | Official wording? |
 | フロスト, オラクル alone | expanded to the class name | Is the short form a known 별명? |
-| ファルファラ | 팔파라 | An Imagine; official Korean name? |
 | もり, なっぽ in hiragana | 미망의 숲, 나뽀 | Right reading? |
 | 継続 vs 継 | 継続 → 계속 | Always the raid stage? |
 | Guild names | transliterated | Keep, or leave guild lines untranslated entirely? |
@@ -236,7 +300,7 @@ official), バジ → 바지, プレデター → 프레데터, クロックゲ�
 ## Updating for a new season
 
 1. Branch from `main`; edit this file only (and `labeling-guide.md` when the categories change).
-2. New official names from the game → section 3/4 (**Official**); a new maintainer decision → section 5; a settled translating choice → section 6.
+2. New official names from the game → section 3/4 (**Official**); one that players shorten gets its chat form in section 4b (and a `terms` entry); a new maintainer decision → section 5; a settled translating choice → section 6.
 3. Run the new season's chat through the translators with this file as the brief; the term report (Japanese, Korean used, count) goes into the *Observed*
    table: replace it, do not append. A term with more than one rendering is either legitimate (say why in a note) or a mistake to fix.
 4. Bump the version: patch for a fix or a new term, minor for a new section or a changed rule, major for a new season. Add a changelog row.
@@ -246,6 +310,7 @@ official), バジ → 바지, プレデター → 프레데터, クロックゲ�
 
 | Version | Date | Change |
 |---|---|---|
+| 2.1.0 | 2026-12-05 | Register rule (new section 2a): a full official Japanese name → the client's Korean name, a short form → the players' chat form; new section 4b (38 names: the 14 conflicts of 2.0.0, the 8 other subclass lines, 16 dungeon and monster short forms; 30 confirmed in guild chat, 8 unconfirmed); `terms` in `s3.json`/`s4.json`, checked by `translation_check.py`; 巨塔 is 거탑 (was 침식 거탑); 환해 암초 지대; section 6's names are the client's (아이로나, 파파라). |
 | 2.0.0 | 2026-12-05 | S4 official client names (new section 4a); S3 and S4 glossaries (`configs/glossary/s3.json`, `s4.json`); 珊瑚 is 환해 암초 지대. |
 | 1.0.1 | 2026-10-06 | Corrected the guild note: season 1 did translate the 60 guild lines (the doc said they were skipped); the tooling skips them by default. Rules now also live in `configs/glossary/s1.json`. |
 | 1.0.0 | 2026-10-05 | First versioned glossary. Official classes and content names from the maintainer; 継 → 계속 (was 계승); dungeon short forms use the full official names; 2,169 non-guild lines translated with it (0 violations of the strict check). |

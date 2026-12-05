@@ -60,3 +60,18 @@ def test_the_guides_hold_no_chat_lines_only_terms():
     for name in GUIDES:
         for number, line in enumerate(read(name).splitlines(), 1):
             assert not longest.search(line), f"{name}:{number}: 25+ Japanese characters in a row look like a chat line"
+
+
+def test_the_translation_glossary_has_the_register_rule_and_the_table_of_official_names_and_chat_forms():
+    import translation_assemble
+
+    text = read("translation-glossary.md")
+    sections = {s.split("\n", 1)[0]: s for s in re.split(r"(?m)^## ", text)}
+    register = next(s for title, s in sections.items() if title.startswith("2a."))
+    names = next(s for title, s in sections.items() if title.startswith("4b."))
+    rows = [line for line in names.splitlines() if line.startswith("| ") and "---" not in line][1:]
+
+    assert "official name" in register and "chat form" in register
+    assert len(rows) == 38
+    brief = translation_assemble.build_brief(text, round_no=1)
+    assert "## 2a." in brief and "## 4b." in brief

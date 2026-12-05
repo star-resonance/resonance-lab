@@ -156,3 +156,109 @@ def test_the_reader_decodes_utf8_whatever_the_platform(tmp_path):
     path.write_bytes((json.dumps({"i": 1, "ko": "한국어"}, ensure_ascii=False) + "\n").encode("utf-8"))
 
     assert check.read_jsonl(str(path))[0][0]["ko"] == "한국어"
+
+
+# --- the register: the official name for a full Japanese name, the chat form for a short one -----------------------------------
+
+
+def term(ja_official, ja_chat, official, chat, unless=None):
+    return glossary.Term(re.compile(ja_official) if ja_official else None, re.compile(ja_chat) if ja_chat else None, official, tuple(chat),
+                         re.compile(unless) if unless else None, "confirmed", "")
+
+
+REGISTER = glossary.Glossary(
+    season="T", doc_version="1.0.0", required=(), banned=(), fixes=(),
+    terms=(term("威咲型", "威咲|イサキ", "숲의 심판 계열", ["심판"]),
+           term("鷹弓型", "鷹弓", "맹금 조련사 계열", ["매활", "매궁"]),
+           term("蝕・巨塔の遺跡", "巨塔", "침식・거탑 유적", ["거탑"]),
+           term(None, "月影", "월광의 낫 계열", ["월광"], unless="月影の"),
+           # the dungeon and monster entries as configs/glossary/s3.json and s4.json ship them
+           term("呪われし煌墓", "墓", "저주받은 무덤", ["무덤"]),
+           term(None, "プレデター", "포식 거미게", ["거미게", "포식"]),
+           term("霧海の猟場", "霧海", "안개 속 사냥터", ["사냥터", "안개"]),
+           term("極限空間", "極限", "극한공간", ["극한"])))
+
+
+def register(ja, ko, **extra):
+    return check.check_output(inputs((1, ja)), [row(1, ko, **extra)], REGISTER)
+
+
+def test_a_chat_form_in_the_japanese_takes_the_korean_chat_form():
+    assert register("威咲どこ？", "심판 어디?") == []
+
+
+def test_the_official_name_for_a_chat_form_is_a_register_mismatch():
+    found = register("威咲どこ？", "숲의 심판 계열 어디?")
+
+    assert len(found) == 1 and "i=1" in found[0] and "register mismatch" in found[0]
+    assert "숲의 심판 계열" in found[0] and "심판" in found[0]
+
+
+def test_an_official_name_in_the_japanese_takes_the_korean_official_name():
+    assert register("威咲型が好き", "숲의 심판 계열이 좋아") == []
+
+
+def test_the_chat_form_for_an_official_name_is_a_register_mismatch():
+    found = register("威咲型が好き", "심판이 좋아")
+
+    assert len(found) == 1 and "register mismatch" in found[0] and "숲의 심판 계열" in found[0]
+
+
+def test_neither_form_is_the_plain_missing_name_problem():
+    found = register("威咲型が好き", "좋아")
+
+    assert len(found) == 1 and "no '숲의 심판 계열'" in found[0] and "register" not in found[0]
+
+
+def test_both_registers_in_one_line_need_both_forms():
+    assert register("威咲型と威咲", "숲의 심판 계열이랑 심판") == []
+    assert len(register("威咲型と威咲", "숲의 심판 계열이랑 숲의 심판 계열")) == 1
+
+
+def test_every_chat_form_of_an_entry_is_accepted():
+    assert register("イサキ募集", "심판") == []
+    assert register("鷹弓どこ", "매궁 어디") == []
+
+
+def test_a_chat_form_inside_the_official_japanese_name_asks_for_no_chat_form():
+    assert register("蝕・巨塔の遺跡M6", "침식・거탑 유적 M6") == []
+    assert ["register mismatch" in p for p in register("巨塔M6", "침식・거탑 유적 M6")] == [True]
+    assert register("巨塔M6", "거탑 M6") == []
+
+
+def test_a_flagged_line_is_exempt_from_the_register():
+    assert register("威咲どこ？", "숲의 심판 계열 어디?", flag="unsure") == []
+
+
+def test_an_unless_pattern_exempts_a_term():
+    assert register("月影の話", "그 이야기") == []
+    assert len(register("月影いる？", "있어?")) == 1
+
+
+def test_final_lines_get_the_same_register_check():
+    rows = [{"i": 1, "original": "威咲どこ？", "translated": "숲의 심판 계열 어디?"}, {"i": 2, "original": "威咲型が好き", "translated": "심판이 좋아"},
+            {"i": 3, "original": "威咲どこ？", "translated": "심판 어디?"}, {"i": 4, "original": "威咲型が好き", "translated": "숲의 심판 계열이 좋아"}]
+
+    found = check.check_lines(rows, REGISTER)
+
+    assert [p.split(":")[0] for p in found] == ["i=1", "i=2"] and all("register mismatch" in p for p in found)
+
+
+@pytest.mark.parametrize("ja, ko, mismatch", [
+    ("墓M6", "무덤 M6", False), ("墓M6", "저주받은 무덤 M6", True),
+    ("呪われし煌墓M6", "저주받은 무덤 M6", False), ("呪われし煌墓M6", "무덤 M6", True),
+    ("プレデター出た", "거미게 나왔다", False), ("プレデター出た", "포식 거미게 나왔다", True),
+    ("霧海行く", "사냥터 간다", False), ("霧海行く", "안개 간다", False),
+    ("極限空間M6", "극한공간 M6", False), ("極限M6", "극한 M6", False), ("極限M6", "극한공간 M6", True),
+])
+def test_dungeon_and_monster_short_forms_follow_the_register(ja, ko, mismatch):
+    found = register(ja, ko)
+
+    assert ([len(found), all("register mismatch" in p for p in found)] == [1, True]) if mismatch else found == []
+
+
+def test_a_longer_official_name_does_not_stand_in_for_a_shorter_one_it_contains():
+    g = REGISTER._replace(terms=REGISTER.terms + (term("(?<!蝕・)巨塔の遺跡", None, "거탑 유적", ["거탑"]),))
+
+    assert len(check.check_output(inputs((1, "巨塔の遺跡M6")), [row(1, "침식・거탑 유적 M6")], g)) == 1
+    assert check.check_output(inputs((1, "巨塔の遺跡M6")), [row(1, "거탑 유적 M6")], g) == []
