@@ -223,6 +223,12 @@ def training_user_text(template, text):
     return build_prompt(style_for_template(template), "ja-ko", text)
 
 
+def require_term_hints(template):
+    """Raises ValueError unless the prompt style of `template` can carry term hints (hy-term): checked before a model loads."""
+    if "hy-term" not in styles_for_template(template):
+        raise ValueError(f"template {template!r} has no Terminology prompt; term hints need a Hy template (prompt style hy-term)")
+
+
 def eval_user_text(template, text, entries):
     """The user text of the training-terms eval prompt: the line with the term hints of `entries`
     (glossary.hint_entries) it holds, in the Terminology prompt, as `preprocess.py --prompt hy-term` writes a hinted row;

@@ -43,7 +43,7 @@ EXPECTED = ("empty field", "recruitment spam", "eval overlap", "eval overlap (ne
 # Only counted (and reported) when a dataset recipe chose the training lines: passed lines the recipe left out.
 RECIPE_REASON = "not selected (recipe)"
 # Only counted (and reported) with prompt style hy-term: lines whose Korean disagrees with their term hints (checked
-# after the eval overlap, before the duplicate check). A suspicious drop.
+# after the duplicate check). A suspicious drop.
 HINT_REASON = "hint disagrees"
 
 
@@ -125,7 +125,8 @@ def row_outcomes(lines, eval_overlap, seen, keep=(), check=None):
 
     `seen` is the set of inputs already taken (the duplicate check): a passed original is added to it before it is
     yielded, and the caller may add to it too (the reverse rows' Korean inputs share it). `check(original, translated)`,
-    when given, is one more reason (or None), tried before the duplicate check.
+    when given, is one more reason (or None), tried after the duplicate check; a line it drops is added to `seen` too,
+    so its repeats are duplicates.
     """
     for line in lines:
         try:
@@ -141,10 +142,11 @@ def row_outcomes(lines, eval_overlap, seen, keep=(), check=None):
             found = eval_overlap.check(original)
             if found:
                 reason = "eval overlap" if found == "exact" else "eval overlap (near)"
-        if reason is None and check is not None:
-            reason = check(original, translated)
         if reason is None and original in seen:
             reason = "duplicate"  # the first occurrence wins
+        if reason is None and check is not None:
+            reason = check(original, translated)
+            seen.add(original)
         if reason is None:
             seen.add(original)
         yield original, translated, reason
@@ -401,8 +403,8 @@ def main(argv=None):
 def _hint_glossary(parser, args, style):
     """The glossary of --prompt hy-term (None for the other styles); a wrong combination of options is a usage error."""
     if style != "hy-term":
-        if args.glossary:
-            parser.error("--glossary gives term hints only with --prompt hy-term")
+        if args.glossary or args.keep_plain != KEEP_PLAIN:
+            parser.error("--glossary and --keep-plain are for term hints, which only --prompt hy-term gives")
         return None
     if not args.glossary:
         parser.error("--prompt hy-term needs --glossary (configs/glossary/<season>.json)")

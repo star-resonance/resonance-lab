@@ -16,7 +16,7 @@ from eval_metrics import comet_score, evaluate, format_report, load_eval_dataset
 from glossary import GlossaryError, hint_entries, load_glossary
 from genai_eval import prediction_rows, predictions_path, write_predictions
 from lf_tools import (add_model_argument, chat_messages, eval_user_text, generate_inputs, hint_split_report, load_profile, model_name,
-                      training_prompt, training_user_text, with_bos)
+                      require_term_hints, training_prompt, training_user_text, with_bos)
 from runs import read_merge_record
 from stage_tracking import open_tracker, record_stage, resume_stage
 from track_records import eval_records
@@ -48,8 +48,9 @@ def main(argv=None):
     entries = ()
     if args.prompt == "training-terms":
         try:
+            require_term_hints(profile.template)
             entries = hint_entries(load_glossary(args.glossary))
-        except GlossaryError as e:
+        except (GlossaryError, ValueError) as e:
             print(f"[ERROR] {e}")
             sys.exit(1)
     if not os.path.isdir(profile.merged_dir):
