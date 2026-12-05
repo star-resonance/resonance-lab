@@ -54,14 +54,14 @@ glossary name the dictionary does not shield. Both forms are in distribution (tr
 stays the masked line: hints are a pure function of it and of the table.
 
 **The hint table and how the repositories stay in sync.**
-- Source of truth: the shipped glossary `configs/glossary/s4.json` (doc version 2.4.0), never the user's dictionary.
+- Source of truth: the shipped glossary `configs/glossary/s4.json` (doc version 2.5.0), never the user's dictionary.
 - `python scripts/export_hint_table.py --glossary configs/glossary/s4.json` (`--check` compares) writes
   `configs/hints/s4.json` (format 1: `glossary_season`, `glossary_doc_version`, `cap` 5, `entries` of `ja` (NFKC), `ko`, `kind`
-  official|chat|required, `quiet`, sorted by `ja` code point; 94 entries, 80 shown, 14 quiet) and `configs/hints/s4.cases.json`
+  official|chat|required, `quiet`, sorted by `ja` code point; 98 entries, 84 shown, 14 quiet; 2.5.0 added ナイトメア, メア, 周回, 重し買った and changed 金ナッポ → 금나뽀, 銀ナッポ → 은나뽀) and `configs/hints/s4.cases.json`
   (format 1: `cases` of `name`, `line`, `hints` [[ja, ko], ...], and `prompt` on `plain` and `two`). UTF-8, LF, 1-space indent,
   trailing newline. A reader refuses any other format number.
 - sha256 of each file's bytes, pinned in `tests/test_hint_table.py`:
-  - `configs/hints/s4.json`: `4689b3e081e2c4a3cd275ddc8870628eee4f677a4e66b7f977664e92446b621b`
+  - `configs/hints/s4.json`: `afafc3b545aa8cd48389916fb0929a4f475ece619f79d835027e81000cf5c14c`
   - `configs/hints/s4.cases.json`: `c7412485ae940452fb0e9210cb406d27888f1aca3acde84837f0026f08a2fa2c`
 - Sync rule: a PR that changes `configs/glossary/*.json` regenerates both files and the two constants in the same PR (the test
   fails until it does and prints the new hashes), updates the hashes here, and names them in its description; the dispatcher then
