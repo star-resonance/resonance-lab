@@ -1,6 +1,6 @@
 # Translation glossary — Japanese chat → Korean
 
-**Version:** 2.4.0 · **Season:** S3+S4 (2026-12)
+**Version:** 2.5.0 · **Season:** S3+S4 (2026-12)
 
 How Japanese *Blue Protocol: Star Resonance* chat is translated into Korean for resonance-lab's data. Read by people and given
 as the brief to translation agents. It holds terms and rules only — never chat lines (no data in git, `tests/test_docs.py`).
@@ -32,14 +32,15 @@ Season 1 translated them anyway (60 lines, the first batches did not skip them):
    Greetings and farewells → the Korean game-chat formula (안녕하세요, 수고하셨습니다, 잘 부탁드립니다).
 3. **Kept unchanged:** numbers, IDs, channel numbers (`48ch` → `48채널`, number kept), `@` `＠` `↑` `～`, Latin symbols (`M6`, `S3`, `NM`, `EH`, `BS`, `MS`,
    `k`, `T`/`H`/`D`, `PT`), kaomoji (copied as they are, kana, `・` and `ー` inside them included: item 9), placeholders `[이모지]` `[스티커]`.
-   Counts are written in Arabic numerals (一周 → 1회). The signs `ー` `〜` `～` `！` `？` and the marks `。` `、` `…` `・` `･` `「」` follow item 9.
+   Counts are written in Arabic numerals (一周 → 1회). Digits and Latin letters are written in ASCII in the Korean, whatever their width in the
+   source: `Ｍ１４` → `M14`, `Ｄ２` → `D2`, `ＭＭ` → `MM`; `@` and `＠` stay as the source writes them (a kaomoji keeps its own characters). The signs `ー` `〜` `～` `！` `？` and the marks `。` `、` `…` `・` `･` `「」` follow item 9.
 4. **Slot notation stays as letters:** `@T1`, `@D2H1`, `T1H3D12`, `@TDDH` keep `T` `H` `D` and the numbers; words around them are translated
    (`@たくさん/いっぱい/沢山` → `@많이`, `@誰でも` → `@누구나`, `@T〆` → `@T 마감`, `自認D` → `딜러 자처`). The *word* DPS becomes 딜러 (`@DPS2` → `@딜러2`).
 5. **No Japanese left:** no kana, no kanji in the Korean. A katakana name that is not listed is transliterated by sound; a kanji term that is not listed
    gets its Sino-Korean reading or a natural descriptive word, and is reported as a term. Player nicknames inside a line are transliterated by sound.
 6. **Nothing to translate** (symbols, emoticons, Latin letters, numbers only) → copied unchanged.
 7. **Garbled, cut off or ambiguous** → best reading plus a short English `flag`; never skip a line.
-8. **Typos of the poster are read correctly:** `MN` → `NM`; `NA始` → `NM 시작`.
+8. **Typos of the poster are read correctly:** `MN` → `NM`; `NA始` → `NM 시작`; `重し買った` → `재미있었어요` (面白かった mistyped).
 9. **Signs stay the source's.** A lengthening mark, a wave dash and an exclamation or question mark are kept as the Japanese writes them,
    never turned into `~` or `!`: `ありがとー` → `고마워ー` (never `고마워~`), `いくよ〜` → `가요〜`, `5～10人` → `5～10명`, `ありがとう！` → `고마워요！`,
    `本当？` → `정말？`, `OK!` → `OK!`. `〜` `～` `~` are three signs, and `！` `？` keep their width. The `ー` inside a katakana word is no sign
@@ -120,12 +121,13 @@ Short forms seen in chat:
 |---|---|---|
 | 저주받은 무덤 | 呪われし煌墓 | 墓, お墓, 煌墓 → 무덤 |
 | 기계화 처리소 | 機械化工場 | 工場 → 기계화 |
-| 침식・티나의 정신 세계 | 蝕・ティナの精神領域 | ティナ **when it is the dungeon** (ティナM6, ティナ周回, ティナ14強度) → 침식 티나 |
+| 침식・티나의 정신 세계 | 蝕・ティナの精神領域 | ティナ, **the dungeon too** (ティナM6, ティナ周回, ティナ14強度, a dungeon list) → 티나, never `침식 티나`; glued to its stage as the source writes it (ティナM14 → 티나M14, M6ティナ周回 → M6티나주회, ティナ M9 → 티나 M9) |
 | 안개 속 사냥터 | 霧海の猟場 | 霧海, 猟場, 狩場 → 사냥터 or 안개 |
 | 침식・거탑 유적 (巨塔の遺跡: 거탑 유적) | 蝕・巨塔の遺跡 | 巨塔, 塔 (as a dungeon short form) → 거탑 (never 침식 거탑) |
-| 환해 암초 지대 | 珊瑚岩の谷 | 珊瑚, 珊瑚岩 → 환해 암초; nickname ナッポ → 나뽀 (ナッポM6 → 나뽀 M6) |
+| 환해 암초 지대 | 珊瑚岩の谷 | 珊瑚, 珊瑚岩 → 환해 암초; nickname ナッポ → 나뽀, glued to its stage as the source writes it (ナッポM6 → 나뽀M6); 金ナッポ → 금나뽀, 銀ナッポ → 은나뽀 |
 
-Plain `티나` is the character / Imagine ティナ (`T1:ティナアル`, `ティナ5凸`, `ティナしかない`).
+`티나` is the character / Imagine ティナ (`T1:ティナアル`, `ティナ5凸`, `ティナしかない`) and the dungeon alike; only the full official name
+蝕・ティナの精神領域 takes 침식・티나의 정신 세계. `translation_check.py` fails a name glued to a stage in the source that the Korean spaces apart.
 
 ## 4a. Official: season 4 client names (and what S3 used)
 
@@ -139,8 +141,8 @@ the official name all the same, only not checked (an ordinary word, or a short n
 |---|---|---|
 | ティナ | 티나 | S3, S4 |
 | ナッポ | 나뽀 | S3, S4 |
-| 銀ナッポ | 나뽀・은빛 | S3, S4 |
-| 金ナッポ | 나뽀・금빛 | S3, S4 |
+| 銀ナッポ | 은나뽀 | S3, S4 |
+| 金ナッポ | 금나뽀 | S3, S4 |
 | ウリボ | 우리보 | S3, S4 |
 | 珊瑚岩の谷 | 환해 암초 지대 | S3, S4 (a term, section 4b) |
 | プレデター | 포식 거미게 | S3, S4 (a term, section 4b) |
@@ -205,7 +207,7 @@ twice the official name's, or the maintainer decides. `—` = the Japanese is on
 | 威咲型 | 숲의 심판 계열 | 威咲, イサキ, いさき | 심판 | 숲의 **심판** 계열 | 84/96 / 0/0 | confirmed |
 | 森癒型 | 숲의 치유 계열 | 森癒 | 치유 | 숲의 **치유** 계열 | 13/17 / 1/1 | confirmed |
 | 蝕・巨塔の遺跡, 巨塔の遺跡 | 침식・거탑 유적, 거탑 유적 | 巨塔 | 거탑 | 침식・**거탑** 유적 (the S1 form 침식 거탑 has 0/0 and is banned) | 68/73 / 0/0 | confirmed |
-| 蝕・ティナの精神領域 | 침식・티나의 정신 세계 | ティナ (the dungeon) | 침식 티나 | the S1 form; ティナ is also the character, so the check keeps ティナ → 티나 | 0/0 / 0/0 | unconfirmed |
+| 蝕・ティナの精神領域 | 침식・티나의 정신 세계 | ティナ (the dungeon) | 티나 | the maintainer's reading of 2026-12-06 (was the S1 form `침식 티나`); the `required` rule ティナ → 티나 checks it | 0/0 / 0/0 | unconfirmed |
 | — | 탈리스만 | 護符 | 부적 | the S1 convention (section 6); the few rows lean to the official name | 1/1 / 2/3 | unconfirmed, not enforced |
 | — | 몽둥이 무크 | ムーク | 무크 | the family name (some rows are 무크 두목) | 17/18 / 0/0 | confirmed, not enforced |
 | 双炎型 | 무상 계열 | 双炎 | 무상 | **무상** 계열 | 39/45 / 0/0 | confirmed |
@@ -265,7 +267,7 @@ P is the shortcut out of a dungeon: a standalone P (not PT, P2) stays P. 海 is 
 |---|---|---|---|---|
 | タンク | 탱커 | | レイド | 레이드 |
 | ヒーラー / ヒラ / 回復 (the role) | 힐러 | | 回帰レイド | 복귀 레이드 |
-| 回復 (an action) | 힐 | | ナイトメア / NM / Nm | NM |
+| 回復 (an action) | 힐 | | ナイトメア / メア | 나이트메어 |
 | ダメヒラ | 딜힐러 | | イージー / ハード | 이지 / 하드 (イージーのみ → `이지 난이도만`, never `이지만`) |
 | 純H / 純ヒラ | 순수 힐러 | | S1 / S2 / S3 | unchanged |
 | 遠距離D / レンジD | 원딜 | | 連戦 | 연전 |
@@ -275,7 +277,7 @@ P is the shortcut out of a dungeon: a standalone P (not PT, P2) stays P. 海 is 
 | メンター | 멘토 | | N滅解散 | N전멸 해산 |
 | 〆 | 마감 | | 自動承認 | 자동 승인 |
 | 抜け自由 | 중도 이탈 자유 | | スキップ | 스킵 |
-| 初回(報酬) | 첫 클리어(보상) | | 周回 | 돌기 (5周 → 5회) |
+| 初回(報酬) | 첫 클리어(보상) | | 周回 | 주회 (5周 → 5회) |
 | 配信中 | 방송 중 | | 強度 | 강도 |
 | ヘルプ | 도움 | | 前半 / 後半 | 전반 / 후반 |
 | ID (instance) | 던전 | | VC | 보이스 챗 |
@@ -287,6 +289,11 @@ P is the shortcut out of a dungeon: a standalone P (not PT, P2) stays P. 海 is 
 | 予兆 | 전조 | | 床抜け | 바닥 빠짐 |
 | 頭割り | 쉐어 | | 覇者 | 패자 |
 | 峠(の牙) | 고개(의 송곳니) | | バハマール | 바하마르 |
+| NM / Nm / ＮＭ (Latin, as written) | NM | | 同じく | 동일하게 |
+
+ナイトメア and its short form メア are 나이트메어 always, the difficulty included; only a Latin `NM` the poster wrote stays `NM`. 周回 (the
+activity) is 주회, a count of laps `N周` stays `N회`. 同じく is 동일하게; 同じくらい (about as much) is not this. Kade's readings of 2026-12-06,
+checked by `translation_check.py` (the S3 and S4 glossaries).
 
 Raid mechanics and party talk:
 
@@ -336,6 +343,7 @@ Places, bosses and characters — transliterate by sound unless listed: 浮島 �
 
 | Version | Date | Change |
 |---|---|---|
+| 2.5.0 | 2026-12-06 | Kade's readings of 2026-12-06: 金ナッポ → 금나뽀 and 銀ナッポ → 은나뽀 (were 나뽀・금빛 / 나뽀・은빛); ナイトメア and メア → 나이트메어 always, a Latin NM stays NM; ティナ → 티나 the dungeon too (침식 티나 banned, 침식・티나의 정신 세계 only for the full name), and ティナ / ナッポ glued to a stage stay glued (ティナM14 → 티나M14); 周回 → 주회 (5周 stays 5회); 同じく → 동일하게; `重し買った` → `재미있었어요` (item 8); P stays P (section 5, unchanged); digits and Latin letters in ASCII (item 3). `fixes` rewrite the old forms exactly; checked by `translation_check.py`. |
 | 2.4.0 | 2026-12-05 | The ー inside a hiragana-spelled word is spelling, not a sign (item 9); the half-width ･ is a mark of its own, kept as written; checked by `translation_check.py`. |
 | 2.3.0 | 2026-12-05 | Marks stay the source's (section 2 item 9): 。 、 「」 … ・ are kept, never turned into . , " ... · ; Kade's decisions of 2026-12-05 moved out of section 7: P stays P, 新品 → 신품, 海 (+ number) → 바다, 金ウリボ → 금우리보 (section 5), bare フロスト → 프로스트 and 牙 alone → 이빨 (new rows of 4b, 鉄牙 → 무쇠 이빨 in 4a); checked by `translation_check.py`. |
 | 2.2.0 | 2026-12-05 | Signs stay the source's (section 2, new item 9): a lengthening ー or 〜/～ and ！/？ are kept, never turned into ~ or !; a kaomoji is copied unchanged, kana inside a copied kaomoji is not Japanese left. 遠天の神檻 is the official name (神檻 its short form, 신단) in `s4.json`; `s1.json` takes 거탑 for 巨塔 and bans 침식 거탑; アステリア平原 → 아스테리아 평원 (S4, section 4a); the 8 unconfirmed chat forms recounted, unchanged; open readings (P, 新品, 海 + number, 金ウリボ, 牙 alone, bare フロスト) in section 7. Checked by `translation_check.py`. |
@@ -356,13 +364,13 @@ both (see section 7 and the style notes for the legitimate ones: 火力 role vs 
 | 継 | 218 | 계속 (218) |
 | 終 | 154 | 종결 (154) |
 | 始 | 101 | 시작 (101) |
-| 周回 | 101 | 돌기 (100) / 돕니다 (1) |
-| ナイトメア | 101 | NM (101) |
+| 周回 | 101 | 돌기 (100) / 돕니다 (1); 주회 since 2.5.0 |
+| ナイトメア | 101 | NM (101); 나이트메어 since 2.5.0 |
 | 巨塔 | 89 | 침식 거탑 (89) |
 | 遺跡 | 85 | 유적 (83) / 침식 거탑 (2) |
 | 強度 | 71 | 강도 (71) |
 | VC | 70 | 보이스 챗 (70) |
-| ティナ | 70 | 침식 티나 (62) / 티나 (8) |
+| ティナ | 70 | 침식 티나 (62) / 티나 (8); 티나 since 2.5.0 |
 | 墓 | 63 | 저주받은 무덤 (63) |
 | ギミック | 63 | 기믹 (63) |
 | 自動承認 | 57 | 자동 승인 (57) |
@@ -416,7 +424,7 @@ both (see section 7 and the style notes for the legitimate ones: 火力 role vs 
 | 珊瑚 | 14 | 환해 암초 (14) |
 | 迷妄の森 | 13 | 미망의 숲 (13) |
 | 狩場 | 13 | 안개 속 사냥터 (13) |
-| メア | 12 | NM (12) |
+| メア | 12 | NM (12); 나이트메어 since 2.5.0 |
 | ツアー | 12 | 투어 (12) |
 | ウリボ箱 | 12 | 우리보 상자 (12) |
 | 主 | 12 | 파티장 (12) |
