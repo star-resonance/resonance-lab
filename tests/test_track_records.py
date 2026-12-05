@@ -166,6 +166,13 @@ def test_a_missing_or_broken_json_file_reads_as_none(tmp_path):
     assert track_records.read_json(str(bad)) is None and track_records.read_json(str(tmp_path / "nope.json")) is None
 
 
+def test_a_training_with_term_hints_tags_the_hash_of_their_glossary():
+    hints = {"glossary": "s4.json", "glossary_sha256": "g" * 64, "doc_version": "2.4.0", "cap": 5}
+    _, tags = _train(manifest={**MANIFEST, "style": "hy-term", "reverse": False, "hints": hints})
+
+    assert tags["prompt.style"] == "hy-term" and tags["prompt.hints_glossary_sha256"] == "g" * 64
+
+
 def test_a_training_with_a_recipe_records_it_in_its_tags_and_params():
     recipe = {"name": "balanced", "sha256": "s" * 64, "seed": 7, "keep": [], "categories_sha256": "c" * 64, "limited_by": None,
               "selected": {"chat": 12}}

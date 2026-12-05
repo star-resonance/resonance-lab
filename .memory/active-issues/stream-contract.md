@@ -3,8 +3,110 @@
 **Decision (maintainer, 2026-10-01): this repo owns the prompt.** resonance-stream changes
 its `translation_prompt` (`crates/core/src/text.rs`) to whatever this repo trains on, in
 its own PR, after the training format is settled here.
+Current model Hy-MT3-1.8B: section 0 is the pinned prompt; sections 1-2 are TranslateGemma history.
 
-## 1 · What the shipped model was trained on — corrected 2026-10-01, open items below
+## 0 · Hy-MT3-1.8B: what the app sends
+
+Pinned 2026-12-05 (MT3-5, star-resonance/tasks#63; maintainer's picks in tasks#55: no `[P0]` rule, temperature 0.1).
+resonance-stream copies this section (MT3-6), never decides it.
+
+**The two strings** (`\n` = newline, `{line}` = the line after the app's shield and `sanitize_input`; no trailing newline):
+
+Plain, for a line with no hint (and the fallback when the table is missing):
+```
+<｜hy_begin▁of▁sentence｜><｜hy_User｜>Translate the following text into Korean. Note that you should only output the translated result without any additional explanation:\n\n{line}<｜hy_Assistant｜>
+```
+Hinted, for a line with 1 to 5 hints, one `{ja} translates to {ko}` line each, a blank line after them ("must ONLY"):
+```
+<｜hy_begin▁of▁sentence｜><｜hy_User｜>Reference the following translations:\n{ja1} translates to {ko1}\n{ja2} translates to {ko2}\n\nTranslate the following text into Korean. Note that you must ONLY output the translated result without any additional explanation:\n\n{line}<｜hy_Assistant｜>
+```
+Made-up example, line `今日は月影と光盾で行く` (case `two` of `configs/hints/s4.cases.json`, which holds it as `prompt`):
+```
+<｜hy_begin▁of▁sentence｜><｜hy_User｜>Reference the following translations:\n月影 translates to 월광\n光盾 translates to 광휘\n\nTranslate the following text into Korean. Note that you must ONLY output the translated result without any additional explanation:\n\n今日は月影と光盾で行く<｜hy_Assistant｜>
+```
+The text between `<｜hy_User｜>` and `<｜hy_Assistant｜>` is `prompts.build_prompt("hy", "ja-ko", line)` (plain) and
+`prompts.build_prompt("hy-term", "ja-ko", line, terms=hints)` (hinted): the single source, what training saw (PRM-1: matched rows
+hinted except 25 % kept plain by `sha256(line) mod 100 < 25`; unmatched rows plain). `scripts/export_hint_table.app_prompt` builds
+the whole string. No system prompt. The app has no 25 % rule: a line with a hint always gets the hinted string.
+
+| piece | text | id |
+|---|---|---|
+| BOS | `<｜hy_begin▁of▁sentence｜>` | 120000 |
+| User | `<｜hy_User｜>` | special |
+| Assistant | `<｜hy_Assistant｜>` | special |
+| eos | `<｜hy_place▁holder▁no▁2｜>` | 120020 |
+| pad | — | 120002 |
+
+Source: llama-server `/props` of the Hy-MT3-1.8B GGUF (MT3-4, resonance-stream#271).
+
+**When each is sent (the matching rule, in the app's order).**
+1. The app's shield first (`preprocess_text`: emotes, brackets, nicknames, recruit tags, the app's own dictionary
+   `metadata/custom_dict.json` plus the user's edits, number units): shielded names are `[Pn]` placeholders in the masked line.
+2. `sanitize_input`: strip the four Hy token strings (BOS, User, Assistant, eos of the table above).
+3. Match on the sanitized masked line, **NFKC for matching only** (the line in the prompt stays as it is): plain substring search
+   over the hint table; longest match first, then leftmost, no overlaps; one entry once per line; `quiet` entries cover their span
+   but are never shown; more than 5 shown -> the 5 longest (ties: leftmost); printed in order of first appearance. This is
+   `glossary.match_hints` (cap 5), ported exactly; `s4.cases.json` holds its expected output on 11 made-up lines.
+4. No hint -> plain string; 1 to 5 hints -> hinted string.
+
+The app's dictionary always wins for the names it holds (they are gone from the line before matching); a hint appears only for a
+glossary name the dictionary does not shield. Both forms are in distribution (training had names in the open). The hint cache key
+stays the masked line: hints are a pure function of it and of the table.
+
+**The hint table and how the repositories stay in sync.**
+- Source of truth: the shipped glossary `configs/glossary/s4.json` (doc version 2.4.0), never the user's dictionary.
+- `python scripts/export_hint_table.py --glossary configs/glossary/s4.json` (`--check` compares) writes
+  `configs/hints/s4.json` (format 1: `glossary_season`, `glossary_doc_version`, `cap` 5, `entries` of `ja` (NFKC), `ko`, `kind`
+  official|chat|required, `quiet`, sorted by `ja` code point; 94 entries, 80 shown, 14 quiet) and `configs/hints/s4.cases.json`
+  (format 1: `cases` of `name`, `line`, `hints` [[ja, ko], ...], and `prompt` on `plain` and `two`). UTF-8, LF, 1-space indent,
+  trailing newline. A reader refuses any other format number.
+- sha256 of each file's bytes, pinned in `tests/test_hint_table.py`:
+  - `configs/hints/s4.json`: `4689b3e081e2c4a3cd275ddc8870628eee4f677a4e66b7f977664e92446b621b`
+  - `configs/hints/s4.cases.json`: `c7412485ae940452fb0e9210cb406d27888f1aca3acde84837f0026f08a2fa2c`
+- Sync rule: a PR that changes `configs/glossary/*.json` regenerates both files and the two constants in the same PR (the test
+  fails until it does and prints the new hashes), updates the hashes here, and names them in its description; the dispatcher then
+  opens a resonance-stream task. resonance-stream copies both files unchanged, `include_str!`s them, pins the same two hashes and
+  runs every case through its matcher. NOT VERIFIED: that the two repositories agree is checked by hand through these hashes,
+  not by a cross-repository test.
+
+**BOS.** Once, from the client, as the literal text at the start. The GGUF has no `tokenizer.ggml.add_bos_token` key (Tencent's
+says `add_bos_token = false`), so llama-server adds none. MT3-4 asserted via `/tokenize` that BOS is the first token exactly once.
+
+**Stop.** eos 120020 (the server's EOG; every MT3-4 check line ended `stop_type eos` with no stop strings). A `stop` list of
+exactly `["<｜hy_place▁holder▁no▁2｜>"]` is allowed, not needed. The Gemma strings (`<end_of_turn>`, `<eos>`) go. The load-log
+warning `special_eos_id is not in special_eog_ids` is expected and harmless.
+
+**Sanitize.** Strip `<｜hy_begin▁of▁sentence｜>`, `<｜hy_User｜>`, `<｜hy_Assistant｜>`, `<｜hy_place▁holder▁no▁2｜>` from the line.
+The hint table needs none: `tests/test_hint_table.py` asserts no entry holds a Hy token string.
+
+**Sampling.** `temperature 0.1`, no `top_p`, `top_k` or `repeat_penalty`; `n_predict` from `output_token_limit` (64..512). Every
+check (MT3-4, temperature 0.1) and eval (MT3-2, resonance-lab#130, PRM-1: greedy) ran so. Tencent's card sampling (0.7 / top_p
+0.6 / top_k 20 / repetition_penalty 1.05; its `generation_config.json` says top_p 0.8) is not used. NOT VERIFIED: Tencent's
+sampling on the fine-tuned model.
+
+**`[P0]`.** No placeholder rule in either prompt (maintainer, tasks#55, option A): the app sends what training saw. 2 of 2
+made-up check lines kept `[P0]`/`[P1]` without it (MT3-4, plain prompt). The app's restore of mangled `[P 0]`, `[p0]`, `［P0］`
+stays as the backstop. A later loss is fixed by retraining with placeholder lines, not by a prompt rule. NOT VERIFIED: a hinted
+line that also holds a `[Pn]` (re-check after MT3-3b).
+
+**Server.** `llama.cpp b8157 (2943210c1)`, `-c 1536 -b 64 -ub 64 -t 4 --parallel 1`, no `--jinja`, `/completion` with the whole
+string. Size: the hinted prompt with the table's 5 longest shown entries and an empty line is 538 UTF-8 bytes (plain: 201), so
+at most 538 tokens for a byte-level tokenizer (PRM-1 measured at most 34 tokens a hint); with the 512-token output that leaves
+at least 486 tokens of 1536 for the line. Every case of `s4.cases.json` fits.
+
+**What MT3-6 copies.** MT3-6a (plain): `translation_prompt(line)` = the plain string with `sanitize_input(line)`, goldens for a
+plain line and one with `[P0]` (whole string, BOS first, `\n\n` before the line, `<｜hy_Assistant｜>` last); `sanitize_input`
+strips the four Hy strings; `completion_request` with temperature 0.1 only, `n_predict` from `output_token_limit`, the stop
+above or none, the Gemma strings gone; BOS once (a `/tokenize` check as MT3-4); `postprocess_text` strips the Hy specials, the
+`[P0]` restore stays; no `[P0]` rule; D-29 amended. MT3-6b (hints): the matcher equal to `glossary.match_hints`, a copy of
+both files with the two hashes, every case of `s4.cases.json` and its two prompt goldens. MT3-8: the table hash and the glossary
+doc version belong to "an app that speaks this prompt".
+
+**Not verified.** The model inside the app (no app run); the `[P0]` rule on a hinted line (after MT3-3b); Tencent's sampling on
+the fine-tuned model; that the hint table and the stream copy agree (pinned hash only); the hinted prompt on any model (MT3-3b
+trains it).
+
+## 1 · TranslateGemma-4B (superseded, history)
 
 **Correction.** This section used to say the shipped model was trained on the raw Japanese line. That was read from
 `experiment/translategemma`'s yaml and dataset names (`bp_translation_nosystem` = "no system prompt"), without the data file.
@@ -51,6 +153,8 @@ Hy's ko→ja prompt is derived (README template, target "Japanese"), unverified.
 
 **Next:** decide per model the exact prompt (instruction text, directions, `[P0]`), build it in a data-part stage (test first), pin
 one sample's full text here, then resonance-stream copies it.
+
+Superseded by section 0.
 
 ## 2 · Untranslated rows crashed the data stages — fixed on `main`
 

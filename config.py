@@ -92,6 +92,8 @@ JUDGE_CUTOFF = 0.3
 # the agents' outputs and the assembled file live in data/translation/<season>/ (gitignored: they are players' chat).
 GLOSSARY_DIR = os.path.join(BASE_DIR, "configs", "glossary")
 GLOSSARY_DOC = os.path.join(BASE_DIR, "docs", "translation-glossary.md")
+# The glossary's term hints as resonance-stream copies them (configs/hints/<season>.json + .cases.json; scripts/export_hint_table.py).
+HINT_DIR = os.path.join(BASE_DIR, "configs", "hints")
 TRANSLATION_DIR = os.path.join(BASE_DIR, "data", "translation")
 
 # --- Labelling chat lines with agents (labeling_tools.py, scripts/label_lines.py) ---
