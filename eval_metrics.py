@@ -6,9 +6,10 @@ and the printed report live here and are unit-tested. Samples are the rows of th
 """
 
 import json
+import os
 import re
 
-from config import CATEGORY_TAXONOMY
+from config import CATEGORY_TAXONOMY, EVAL_DATASET_PATH
 from taxonomy import TaxonomyError, coverage, load_taxonomy, root_of
 from text_rules import JP_PATTERN
 
@@ -36,6 +37,13 @@ SMALL_CATEGORY = 10  # a category with fewer eval lines than this is marked: its
 
 
 # --- the eval dataset ----------------------------------------------------------------------------
+
+
+def eval_set_tag(path, default=EVAL_DATASET_PATH):
+    """None for the default eval file; otherwise the file's stem, which names that run's report and predictions."""
+    if os.path.normcase(os.path.abspath(path)) == os.path.normcase(os.path.abspath(default)):
+        return None
+    return os.path.splitext(os.path.basename(path))[0]
 
 
 def load_eval_dataset(path):
@@ -78,9 +86,17 @@ def think_leaked(raw_output):
     return len(raw_output.split('<think>')[1].split('</think>')[0].strip()) > 0
 
 
-def term_results(jp, prediction, term_dict=TERM_DICT):
-    """(Japanese term, expected Korean term, used?) for every term that occurs in the source."""
-    return [(jp_term, ko_term, ko_term in prediction) for jp_term, ko_term in term_dict.items() if jp_term in jp]
+def _own_terms(extra):
+    """A sample's own terms (`{"ja", "accept": [Korean forms], "register"}`) that can be scored: those with an accepted form."""
+    return [term for term in extra if term.get("accept")]
+
+
+def term_results(jp, prediction, term_dict=TERM_DICT, extra=()):
+    """(Japanese term, expected Korean term, used?) for every term that occurs in the source, then for each of the sample's
+    own `extra` terms: used when any accepted form is in the prediction (the expected term lists them, ' / ' between)."""
+    fixed = [(jp_term, ko_term, ko_term in prediction) for jp_term, ko_term in term_dict.items() if jp_term in jp]
+    own = [(term["ja"], " / ".join(term["accept"]), any(form in prediction for form in term["accept"])) for term in _own_terms(extra)]
+    return fixed + own
 
 
 def discord_violation(jp, prediction):
@@ -169,6 +185,7 @@ def evaluate(samples, predictions, raw_outputs=None, taxonomy=None):
         "term_hits": 0,
         "term_total": 0,
         "term_misses": [],
+        "term_hits_by_register": {},  # register -> [hits, total], for a sample's own terms that name a register
         "discord_violations": 0,
         "exact_match": 0,
         "categories": {},
@@ -199,7 +216,14 @@ def evaluate(samples, predictions, raw_outputs=None, taxonomy=None):
                 category["discord_viol"] += 1
         if prediction == ref:
             report["exact_match"] += 1
-        for jp_term, ko_term, used in term_results(jp, prediction):
+        own = _own_terms(sample.get("terms", ()))
+        results = term_results(jp, prediction, extra=own)
+        registers = [None] * (len(results) - len(own)) + [term.get("register") for term in own]
+        for (jp_term, ko_term, used), register in zip(results, registers):
+            if register:
+                counts = report["term_hits_by_register"].setdefault(register, [0, 0])
+                counts[0] += used
+                counts[1] += 1
             report["term_total"] += 1
             for category in stats:
                 category["term_total"] += 1
@@ -273,6 +297,10 @@ def format_report(report, samples, predictions, comet=None):
                 ]
     else:
         lines.append("Term Accuracy : No term-containing samples in eval set")
+    if report.get("term_hits_by_register"):
+        lines.append("\n  Term Accuracy by register (the eval file's own terms):")
+        for register, (hits, total) in sorted(report["term_hits_by_register"].items()):
+            lines.append(f"    {register:<9}: {_share(hits, total)}")
     lines += [
         f"Discord Kept Latin: {report['discord_violations']} violations (디스코드 where Discord was written)",
         f"Exact Match   : {_share(report['exact_match'], n)}",
