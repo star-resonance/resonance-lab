@@ -17,7 +17,8 @@ import yaml
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from manifest import ManifestError, require_for_style, val_path  # noqa: E402
-from prompts import build_prompt, style_for_template  # noqa: E402
+from glossary import match_hints  # noqa: E402
+from prompts import build_prompt, style_for_template, styles_for_template  # noqa: E402
 from config import (  # noqa: E402
     BASE_DIR,
     LF_CONFIG_ROOT,
@@ -124,9 +125,8 @@ def check_training_data(profile, data_path=PROCESSED_LOGS):
 
     Raises ManifestError (naming the profile and the command that fixes it) otherwise.
     """
-    style = style_for_template(profile.template)
     try:
-        return require_for_style(data_path, style)
+        return require_for_style(data_path, styles_for_template(profile.template))
     except ManifestError as e:
         raise ManifestError(
             f"profile {profile.name} (template {profile.template}): {e}\n"
@@ -221,6 +221,41 @@ def training_user_text(template, text):
     """The user text of a training example: the line behind the instruction of the template's prompt style
     (what `preprocess.py --prompt auto` writes into the `original` column)."""
     return build_prompt(style_for_template(template), "ja-ko", text)
+
+
+def require_term_hints(template):
+    """Raises ValueError unless the prompt style of `template` can carry term hints (hy-term): checked before a model loads."""
+    if "hy-term" not in styles_for_template(template):
+        raise ValueError(f"template {template!r} has no Terminology prompt; term hints need a Hy template (prompt style hy-term)")
+
+
+def eval_user_text(template, text, entries):
+    """The user text of the training-terms eval prompt: the line with the term hints of `entries`
+    (glossary.hint_entries) it holds, in the Terminology prompt, as `preprocess.py --prompt hy-term` writes a hinted row;
+    a line without a name is the training_user_text. Raises ValueError for a template whose style takes no hints."""
+    hints = match_hints(text, entries)
+    if not hints:
+        return training_user_text(template, text)
+    style = "hy-term" if "hy-term" in styles_for_template(template) else style_for_template(template)
+    return build_prompt(style, "ja-ko", text, [(h.ja, h.ko) for h in hints])
+
+
+def hint_split_report(samples, predictions, raw_outputs, entries):
+    """How many eval lines got a term hint, and chrF / term accuracy of those lines and of the rest (the training-terms
+    and training prompts differ only on the first group; fewer than 5 lines of difference is noise)."""
+    from eval_metrics import evaluate
+
+    hinted = [bool(match_hints(sample["original"], entries)) for sample in samples]
+    lines = ["--- Term hints ---", f"Lines with a term hint: {sum(hinted)} of {len(samples)}"]
+    for name, side in (("with hints", True), ("without hints", False)):
+        picked = [n for n, h in enumerate(hinted) if h == side]
+        if not picked:
+            lines.append(f"  {name:<13}: no lines")
+            continue
+        scores = evaluate([samples[n] for n in picked], [predictions[n] for n in picked], [raw_outputs[n] for n in picked])
+        terms = f"{scores['term_hits']}/{scores['term_total']}" if scores["term_total"] else "-"
+        lines.append(f"  {name:<13}: {len(picked):>3} lines  chrF {scores['standard']['chrf']:5.1f}  terms {terms}")
+    return "\n".join(lines)
 
 
 def chat_messages(template, text):

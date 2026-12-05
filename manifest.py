@@ -38,13 +38,14 @@ def file_sha256(path):
     return digest.hexdigest()
 
 
-def write_manifest(data_path, fmt, style, reverse, raw_path, counts, eval_set, eval_lines, val_fraction=0.0, recipe=None):
+def write_manifest(data_path, fmt, style, reverse, raw_path, counts, eval_set, eval_lines, val_fraction=0.0, recipe=None, hints=None):
     """Record how `data_path` was made; returns the manifest's path.
 
     `eval_set` is the eval file whose lines were kept out (None when nothing was excluded), `eval_lines` how many.
     The validation file next to `data_path`, when there is one, is recorded too (`val_fraction` is what was asked for).
     `recipe`, when the lines were chosen by a dataset recipe, is the block that says which (name, hashes, what each
-    category offered and gave); without a recipe the manifest has no such key.
+    category offered and gave); without a recipe the manifest has no such key. `hints`, for prompt style hy-term, is the
+    block that says which glossary the term hints came from and how many rows got them; without it there is no such key.
     """
     val = val_path(data_path)
     has_val = os.path.exists(val)
@@ -64,6 +65,8 @@ def write_manifest(data_path, fmt, style, reverse, raw_path, counts, eval_set, e
     }
     if recipe:
         meta["recipe"] = recipe
+    if hints:
+        meta["hints"] = hints
     path = manifest_path(data_path)
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(meta, f, ensure_ascii=False, indent=2)
@@ -86,7 +89,9 @@ def read_manifest(path):
 
 
 def require_for_style(data_path, style):
-    """The manifest of `data_path`, after checking it was made for the prompt `style` and has not changed since."""
+    """The manifest of `data_path`, after checking it was made for the prompt `style` (a style, or a tuple of the styles
+    accepted) and has not changed since."""
+    styles = style if isinstance(style, tuple) else (style,)
     path = manifest_path(data_path)
     try:
         meta = read_manifest(path)
@@ -95,9 +100,9 @@ def require_for_style(data_path, style):
     if meta.get("format") != "pair":
         raise ManifestError(f"{data_path} was made with --format {meta.get('format')}; LLaMA-Factory reads the pair format")
     made_for = meta.get("style")
-    if made_for != style:
+    if made_for not in styles:
         shown = made_for if made_for else "none (the raw line, no instruction)"
-        raise ManifestError(f"{data_path} was made with prompt style {shown}, this model trains on style {style}")
+        raise ManifestError(f"{data_path} was made with prompt style {shown}, this model trains on style {' or '.join(styles)}")
     try:
         unchanged = meta.get("data_sha256") == file_sha256(data_path)
     except FileNotFoundError:

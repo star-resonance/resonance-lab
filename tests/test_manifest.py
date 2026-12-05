@@ -169,3 +169,25 @@ def test_the_manifest_ends_lines_with_lf_on_every_os(tmp_path):
     _, path = _write(tmp_path)
     data = open(path, "rb").read()
     assert b"\n" in data and b"\r" not in data
+
+
+def test_a_hints_block_is_recorded_only_when_there_is_one(tmp_path):
+    data = tmp_path / "out.jsonl"
+    data.write_text("{}\n", encoding="utf-8")
+    kwargs = dict(fmt="pair", style="hy-term", reverse=False, raw_path=str(data), counts={}, eval_set=None, eval_lines=0)
+    block = {"glossary": "s4.json", "glossary_sha256": "abc", "doc_version": "2.2.0", "cap": 5, "keep_plain": 0.25,
+             "rows_hinted": 3, "rows_plain_matched": 1}
+
+    plain = manifest.read_manifest(manifest.write_manifest(str(data), **kwargs))
+    hinted = manifest.read_manifest(manifest.write_manifest(str(data), hints=block, **kwargs))
+
+    assert "hints" not in plain
+    assert hinted["hints"] == block and hinted["style"] == "hy-term"
+
+
+def test_any_of_several_styles_can_be_accepted(tmp_path):
+    data, _ = _write(tmp_path, style="hy-term")
+
+    assert manifest.require_for_style(data, ("hy", "hy-term"))["style"] == "hy-term"
+    with pytest.raises(ManifestError, match="hy-term"):
+        manifest.require_for_style(data, ("translategemma",))

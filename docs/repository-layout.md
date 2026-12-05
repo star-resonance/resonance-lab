@@ -27,7 +27,7 @@ gate_judge.py         Gate 1 with a judge (llama-server decision model): the que
 gate_eval.py          scores a categorizer on a hand-labelled sample (accuracy, coverage, precision / recall per root, confusions); pure; tested
 taxonomy.py           configs/category_taxonomy.json: the categories (roots, children, descriptions), `coverage`: eval lines per root; pure; tested
 dataset_recipe.py     a recipe (configs/datasets/<name>.json: category -> weight) + a categories file choose the training lines, seeded and nested; pure; `preprocess.py --recipe` applies it; tested
-glossary.py           configs/glossary/<season>.json (the translation glossary as data: `required` names, `banned` renderings, `fixes`) + the version of docs/translation-glossary.md; `doc_version` ties the two; pure; tested
+glossary.py           configs/glossary/<season>.json (the translation glossary as data: `required` names, `banned` renderings, `fixes`) + the version of docs/translation-glossary.md; `doc_version` ties the two; term hints: `hint_entries` (the glossary as literal ja -> ko entries), `match_hints` (longest first, cap 5, line order), `hint_problems` (agreement); pure; tested
 translation_check.py  is an agent's output complete, clean (no kana/kanji left), numbers kept, terms verbatim, in line with the glossary? rows in, problems out; pure; tested
 translation_assemble.py  translating with agents, minus the agents: choose the lines (guild/non-Japanese skipped by default), batches, rounds (latest wins), the glossary's fixes, term table, the brief, `require_current` (assemble REFUSES when the glossary document changed since `prepare`); pure; tested
 labeling_tools.py    labelling a season with agents, minus the agents: distinct lines of the raw logs, batches + brief (docs/labeling-guide.md), the check of the agents' labels, labels.jsonl, the judge's sample (dev/test by a hash of the line; labels the taxonomy lacks -> configs/label_map.json), the counts table; pure; tested
@@ -36,7 +36,7 @@ valsplit.py           which lines are validation: sha1 of the normalised line, s
 manifest.py           lora_train_data.meta.json: how the training file was made (style, reverse, shas, counts); update_dataset_info/train check it; tested
 parameter_test.py     the logic of notebooks/parameter_test.ipynb: ParamSet, the stage commands, run_command (streams, stops the process tree on interrupt), curves from trainer_log.jsonl, sweep, decision text; tested
 pipelines.py          registry: pipeline name -> ordered stage scripts (no torch; tested)
-prompts.py            instruction text per model family and direction (translategemma, hy); used by preprocess + eval; tested
+prompts.py            instruction text per model family and direction (translategemma, hy, hy-term = Hy-MT3's Terminology prompt with term hints); used by preprocess + eval; tested
 run_pipeline.py       --pipeline <name>: runs its stages in order, stops at the first failure; --from/--only <stage> run part of it
 scripts/
   fetch_data.py         shared data: `hf download` the app's dataset_<CHANNEL>.jsonl at the revision pinned in configs/hf_dataset.yaml, merge -> raw log;
@@ -53,7 +53,8 @@ scripts/
                           `clean_reason` drops empty/untranslated, Hangeul-in-source,
                           JP-left-in-output, 10x-long, recruitment-spam, duplicate rows
                           and counts each reason; exits 1 when >30% of the usable rows are suspicious (--max-drop);
-                          `--recipe` keeps only the lines a dataset recipe selects by category weight (dataset_recipe.py)
+                          `--recipe` keeps only the lines a dataset recipe selects by category weight (dataset_recipe.py);
+                          `--prompt hy-term --glossary FILE [--keep-plain 0.25]` puts the line's glossary names as term hints (a row that disagrees: `hint disagrees`)
   unsloth/              pipeline `unsloth` (Qwen3 1.7B)
     split_dataset.py      data: dedup by input, shuffle (seed 42), train/val -> lora_dataset/
     train.py              model: LoRA fine-tune (unsloth), merge -> model_f16/
@@ -65,7 +66,7 @@ scripts/
     train.py              model: `llamafactory-cli train` into a fresh run dir (`output_dir=` override), log -> <run dir>/train_stdout.log
     merge.py              model: `llamafactory-cli export` (adapter -> full model)
     gguf.py               model: convert to F16 GGUF, quantize to q4_k_m -> model_gguf/
-    eval.py               model: generate on the eval set (--prompt chat-template|training), shared report
+    eval.py               model: generate on the eval set (--prompt chat-template|training|training-terms; training-terms: --glossary, default s4.json), shared report
     watch_training.py     data: live training monitor (`rich`); TrainingState parses the two logs, tested
 notebooks/            parameter_test.ipynb: one parameter test / a sweep, train -> merge -> eval -> compare -> decide (Jupyter Lab from the project .venv, requirements-notebook.txt); gate_pipeline.ipynb: the dataset pipeline's Gate steps, raw log -> judge (local Kev or llama-server, `BACKEND`) -> draft sample -> probe -> cutoff -> full pass -> recipe preview (Jupyter Lab from `.venv-kev`); both committed with outputs CLEARED (tests/test_notebooks.py)
 configs/llamafactory/<profile>/   train.yaml + merge.yaml per model (tests check they agree)
