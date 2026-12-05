@@ -266,6 +266,19 @@ def match_hints(line, entries, cap=HINT_CAP):
     return tuple(entries[n] for _, n in sorted(shown))
 
 
+HINT_TABLE_FORMAT = 1
+
+
+def hint_table(glossary, cap=HINT_CAP):
+    """The hint dictionary of `glossary` as the app reads it (stream-contract.md section 0): format, season, document
+    version, cap and the entries (ja, ko, kind, quiet) sorted by `ja` code point. `forms` stays here: only the checks use it."""
+    entries = sorted(hint_entries(glossary), key=lambda e: e.ja)
+    return {
+        "format": HINT_TABLE_FORMAT, "glossary_season": glossary.season, "glossary_doc_version": glossary.doc_version, "cap": cap,
+        "entries": [{"ja": e.ja, "ko": e.ko, "kind": e.kind, "quiet": e.quiet} for e in entries],
+    }
+
+
 def _blank(text, names):
     for name in sorted(names, key=len, reverse=True):
         text = text.replace(name, " " * len(name))
