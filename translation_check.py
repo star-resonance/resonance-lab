@@ -70,11 +70,15 @@ def _blank(text, pattern_or_strings):
     return text
 
 
+def face_matches(text):
+    """The kaomoji of `text` as matches: a bracket group of 2 to 15 characters without spaces or kanji (a kanji makes it a comment) holding at
+    least 2 symbols (characters that are no letter, digit, kana, Hangeul or ordinary punctuation), with an optional ヽ ヾ before and ノ ﾉ ｼ after."""
+    return [m for m in KAOMOJI.finditer(text) if not KANJI.search(m.group()) and len(NOT_A_FACE_SYMBOL.sub("", m.group())) >= 2]
+
+
 def faces(text):
-    """The kaomoji of `text`: a bracket group of 2 to 15 characters without spaces or kanji (a kanji makes it a comment) holding at least
-    2 symbols (characters that are no letter, digit, kana, Hangeul or ordinary punctuation), with an optional ヽ ヾ before and ノ ﾉ ｼ after."""
-    return [m.group() for m in KAOMOJI.finditer(text)
-            if not KANJI.search(m.group()) and len(NOT_A_FACE_SYMBOL.sub("", m.group())) >= 2]
+    """The kaomoji of `text` (`face_matches`) as strings."""
+    return [m.group() for m in face_matches(text)]
 
 
 def _sign_problems(i, ja, ko):
@@ -102,7 +106,7 @@ def _punctuation_problems(i, ja, ko):
     return [f"i={i}: punctuation mismatch (keep the width of the Japanese marks): {said}, in {ja[:40]!r} -> {ko[:50]!r}"]
 
 
-def _mark_text(text):
+def mark_text(text):
     """`text` without its faces and the . or , between two digits, for the marks rule."""
     return DIGIT_SEPARATOR.sub(" ", _blank(text, faces(text)))
 
@@ -113,7 +117,7 @@ def _has_form(form, text):
 
 def _marks_problems(i, ja, ko):
     """Each mark of the Japanese (、 。 … ・ 「 」) is in the Korean, and the Korean has not turned it into a form the Japanese has not."""
-    ja_text, ko_text = _mark_text(ja), _mark_text(ko)
+    ja_text, ko_text = mark_text(ja), mark_text(ko)
     missing, added = [], []
     for marks, forms in MARK_FORMS:
         if not any(m in ja_text for m in marks):
