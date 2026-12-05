@@ -270,6 +270,7 @@ MARKS_KEPT = [
     ("「あ」", "'아'", None),  # a ' quote
     ("ありがとう。(^.^)", "고마워요 (^.^)", None),  # a . inside a face is the face's
     ("いくよ", "가요.", None),  # no mark in the source
+    ("レベル上げ行く。", "Lv. 올리러 가요", None),  # an abbreviation's dot is no sentence end
 ]
 
 

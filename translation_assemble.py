@@ -119,13 +119,14 @@ def _quote_pairs(text):
 def _mark_rewrites(ja, ko):
     """The exact rewrites of `ko` that put back the marks of `ja` (glossary section 2, item 9), each a function of a text; [] when none is exact.
 
-    。 from the dots of the Korean when it has as many runs of dots as the Japanese runs of 。 (and the Japanese no . or …); 、 from each , when
-    the Korean has as many as the Japanese runs of 、 (the Japanese has no ,); … from each run of three or more dots when there are as many runs
-    as the Japanese runs of … and no other dot (the Japanese has no ... and no 。); 「」 from 2n straight " or n “ and n ” when the Japanese
-    has n 「 and n 」 and no other quote. A mark the Korean already has is left to the check."""
+    。 from the dots of the Korean when it has as many runs of dots as the Japanese runs of 。 (and the Japanese no . or …, the Korean no
+    dot after a Latin letter); 、 from each , when the Korean has as many as the Japanese runs of 、 (the Japanese has no ,); … from each run
+    of three or more dots when there are as many runs as the Japanese runs of … and no other dot (the Japanese has no ... and no 。); 「」 from
+    2n straight " or n “ and n ” when the Japanese has n 「 and n 」 and no other quote. A mark the Korean already has is left to the check."""
     j, k = mark_text(ja), mark_text(ko)
     rewrites = []
-    if "。" in j and "." not in j and "…" not in j and "。" not in k and _runs(r"\.+", k) == _runs("。+", j):
+    if ("。" in j and "." not in j and "…" not in j and "。" not in k and _runs(r"\.+", k) == _runs("。+", j)
+            and not re.search(r"[A-Za-z]\.", k)):  # Lv. vs.: an abbreviation's dot is no sentence end
         rewrites.append(lambda t: t.replace(".", "。"))
     if "、" in j and "," not in j and "、" not in k and k.count(",") == _runs("、+", j):
         rewrites.append(lambda t: t.replace(",", "、"))
