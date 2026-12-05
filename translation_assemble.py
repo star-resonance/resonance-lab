@@ -11,6 +11,7 @@ import datetime
 import re
 
 from glossary import VERSION_RX
+from translation_check import LENGTHENING, MARKS, TILDES
 
 # What is not translated by default: the maintainer's guild is Korean (guild adverts), the line is not Japanese, or it is the app's placeholder.
 DEFAULT_SKIP = ("recruitment/guild", "non_japanese", "other/placeholder")
@@ -19,6 +20,9 @@ DROPPED_SECTIONS = ("Changelog", "Observed terms", "Updating for a new season") 
 SLOT_ATTACHED = re.compile(r"(@[THD]+\d*)많이")
 SLOT_SPACED = re.compile(r"(@[THD]+\d*) 많이")
 ARROW_AFTER_SCORE = re.compile(r"(\d[\d,.]*[kKmM]?)\s*이상")
+LENGTHENING_RUN = re.compile(LENGTHENING.pattern + "+")
+TILDE_RUN = re.compile(f"[{TILDES}]+")
+SIGNS_KEPT = "signs kept as in the source"
 
 
 class AssembleError(Exception):
@@ -64,8 +68,36 @@ def split_batches(rows, size, prefix):
 # --- the corrections ---------------------------------------------------------------------------------------------------------
 
 
+def _runs(pattern, text):
+    return len(re.findall(pattern, text))
+
+
+def _sign_table(ja, ko):
+    """{character of the Korean: the source's sign} for an exact rewrite (glossary section 2, item 9), or {} when it is not exact.
+
+    A tilde of the Korean the Japanese does not have becomes the one sign the Japanese has (ー or one of 〜 ～ ~) when the Japanese has as many
+    runs of it as the Korean has runs of tildes; a half-width ! or ? becomes ！ or ？ when the Japanese has only the full width, as many runs."""
+    table = {}
+    kinds = [("ー", LENGTHENING_RUN)] if LENGTHENING.search(ja) else []
+    kinds += [(t, re.escape(t) + "+") for t in TILDES if t in ja]
+    if len(kinds) == 1 and any(t in ko and t not in ja for t in TILDES):
+        sign, run = kinds[0]
+        if _runs(run, ja) == _runs(TILDE_RUN, ko):
+            table.update({t: sign for t in TILDES if t in ko})
+    for full, half in MARKS:
+        if full in ja and half not in ja and half in ko and _runs(re.escape(full) + "+", ja) == _runs(re.escape(half) + "+", ko):
+            table[half] = full
+    return {ord(old): new for old, new in table.items() if old != new}
+
+
+def keep_source_signs(ja, ko):
+    """`ko` with the signs of `ja` put back where the agent wrote a tilde or a half-width mark, when that is exact; else `ko` unchanged."""
+    return ko.translate(_sign_table(ja, ko))
+
+
 def apply_fixes(ja, ko, terms, glossary):
-    """(ko, terms, [why of each correction applied]): the glossary's `fixes`, the middle dot of the source kept, an arrow kept as an arrow."""
+    """(ko, terms, [why of each correction applied]): the glossary's `fixes`, the middle dot of the source kept, an arrow kept as an arrow,
+    the signs of the source kept (`keep_source_signs`)."""
     terms, applied = [list(t) for t in terms], []
 
     def replace(old, new, why):
@@ -87,6 +119,12 @@ def apply_fixes(ja, ko, terms, glossary):
         if arrowed != ko:
             ko = arrowed
             applied.append("↑ kept (was 이상)")
+    signs = _sign_table(ja, ko)
+    if signs:
+        ko = ko.translate(signs)
+        for term in terms:
+            term[1] = term[1].translate(signs)
+        applied.append(SIGNS_KEPT)
     return ko, terms, applied
 
 
