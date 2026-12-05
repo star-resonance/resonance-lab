@@ -10,6 +10,10 @@ dash 〜 ～ ~ and ！ ？ ! ? are kept as the Japanese writes them, never turne
 marks 。 、 … ・ ･ 「」 stay too, never turned into . , ... · .. or a quote (a . or , between two digits is no mark). A kaomoji is
 copied unchanged: kana inside a face copied from the source is not Japanese left, a face of the source that holds kana must be in the Korean
 as it is, and a mark inside a face is the face's.
+
+A name glued to a stage in the source (ティナM14, M6ティナ, ナッポM6) stays glued in the Korean (티나M14, M6티나, 나뽀M6): no space is
+added; a space of the source may stay. Full-width digits and Latin letters become ASCII in the Korean (Ｍ１４ -> M14; ＠ is no letter
+and stays as written); a kaomoji is the face's business (glossary 2.5.0, Kade's readings of 2026-12-06).
 """
 
 import collections
@@ -35,6 +39,11 @@ DIGIT_SEPARATOR = re.compile(r"(?<=\d)[.,](?=\d)")  # 3.5, 1,000: no mark
 DOTS = re.compile(r"\.{3,}")
 KAOMOJI = re.compile(r"[ヽヾ]?[(（][^\s()（）]{2,15}[)）][ノﾉｼ]?")
 KANJI = re.compile("[一-鿿]")
+# A name that is written glued to a stage (`M` and a number), and its Korean (glossary section 2a, 2.5.0).
+STAGE_NAMES = (("ティナ", "티나"), ("ナッポ", "나뽀"))
+STAGE = "[MＭ][0-9０-９]+"
+SPACE = "[ 　]+"
+FULLWIDTH_ALNUM = re.compile("[０-９Ａ-Ｚａ-ｚ]")
 NOT_A_FACE_SYMBOL = re.compile("[A-Za-z0-9０-９Ａ-Ｚａ-ｚ가-힣ぁ-ゟァ-ヺーｦ-ﾟ、。，．！？…・()（）ヽヾノﾉｼ]")
 
 
@@ -134,6 +143,33 @@ def _marks_problems(i, ja, ko):
     return [f"i={i}: marks mismatch (keep the marks of the Japanese): {said}, in {ja[:40]!r} -> {ko[:50]!r}"]
 
 
+def glued_stages(ja, ko):
+    """[(the Korean name, "before" or "after": the side of the name the stage is on)]: each place where the Japanese glues a name to a stage and the Korean
+    puts more spaces between them than the Japanese does (a space of the source may stay)."""
+    found = []
+    for name, korean in STAGE_NAMES:
+        for side, glued, spaced, ko_spaced in (
+                ("after", f"{name}(?={STAGE})", f"{name}{SPACE}(?={STAGE})", f"{korean}{SPACE}(?={STAGE})"),
+                ("before", f"{STAGE}{name}", f"{STAGE}{SPACE}{name}", f"{STAGE}{SPACE}{korean}")):
+            if re.search(glued, ja) and len(re.findall(ko_spaced, ko)) > len(re.findall(spaced, ja)):
+                found.append((korean, side))
+    return found
+
+
+def _stage_problems(i, ja, ko):
+    """A name glued to a stage in the Japanese is glued in the Korean too (ティナM14 -> 티나M14, M6ティナ -> M6티나)."""
+    return [f"i={i}: '{korean}' is glued to the stage {side} it in the Japanese, the Korean adds a space: "
+            f"{ja[:40]!r} -> {ko[:50]!r}" for korean, side in glued_stages(ja, ko)]
+
+
+def _width_problems(i, ja, ko):
+    """The Korean writes digits and Latin letters in ASCII (Ｍ１４ -> M14); a face keeps its own characters."""
+    wide = sorted(set(FULLWIDTH_ALNUM.findall(_blank(ko, faces(ko)))))
+    if not wide:
+        return []
+    return [f"i={i}: full-width {''.join(wide)} in the Korean (digits and Latin letters are written in ASCII): {ja[:40]!r} -> {ko[:50]!r}"]
+
+
 def _register_problems(i, ja, ko, terms):
     """A full official Japanese name needs the official Korean name, a players' short form the Korean chat form (guide section 2a).
 
@@ -178,6 +214,7 @@ def _glossary_problems(i, ja, ko, flagged, glossary):
     if not flagged:
         found += _register_problems(i, ja, ko, glossary.terms)
         found += _sign_problems(i, ja, ko) + _punctuation_problems(i, ja, ko) + _marks_problems(i, ja, ko)
+        found += _stage_problems(i, ja, ko) + _width_problems(i, ja, ko)
         found += [f"i={i}: kaomoji changed: {face!r} of the Japanese is not in the Korean as it is: {ko[:50]!r}"
                   for face in faces(ja) if japanese_left(face) and face not in ko]
     for rule in glossary.banned:

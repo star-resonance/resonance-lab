@@ -214,7 +214,7 @@ def test_the_shipped_terms_are_the_official_names_and_chat_forms_of_the_plan(sea
     assert got == SEASON_TERMS[season]
 
 
-@pytest.mark.parametrize("season, count", [("S3", 23), ("S4", 28)])
+@pytest.mark.parametrize("season, count", [("S3", 28), ("S4", 33)])  # 2.5.0: + ナイトメア, メア, 周回, 同じく, 重し買った
 def test_a_name_with_two_registers_is_a_term_and_no_longer_a_required_rule(season, count):
     g = shipped(season)
 

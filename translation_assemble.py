@@ -11,7 +11,8 @@ import datetime
 import re
 
 from glossary import VERSION_RX
-from translation_check import DIGIT_SEPARATOR, DOTS, LENGTHENING, MARK_FORMS, MARKS, TILDES, face_matches, mark_text
+from translation_check import (DIGIT_SEPARATOR, DOTS, FULLWIDTH_ALNUM, LENGTHENING, MARK_FORMS, MARKS, SPACE, STAGE, STAGE_NAMES, TILDES,
+                               face_matches, glued_stages, mark_text)
 
 # What is not translated by default: the maintainer's guild is Korean (guild adverts), the line is not Japanese, or it is the app's placeholder.
 DEFAULT_SKIP = ("recruitment/guild", "non_japanese", "other/placeholder")
@@ -26,6 +27,9 @@ SIGNS_KEPT = "signs kept as in the source"
 MARKS_KEPT = "marks kept as in the source"
 QUOTES = dict(MARK_FORMS)["「」"]
 KEEP = {".": "\ue000", ",": "\ue001"}  # a digit separator, set aside while the marks are rewritten
+ASCII_WIDTH = {code: code - 0xFEE0 for code in [*range(0xFF10, 0xFF1A), *range(0xFF21, 0xFF3B), *range(0xFF41, 0xFF5B)]}  # ０-９ Ａ-Ｚ ａ-ｚ
+WIDTH_ASCII = "digits and letters in ASCII"
+STAGE_GLUED = "name glued to its stage as in the source"
 
 
 class AssembleError(Exception):
@@ -169,8 +173,26 @@ def keep_source_marks(ja, ko):
     return _rewritten(ko, _mark_rewrites(ja, ko))
 
 
+def ascii_width(text):
+    """`text` with its full-width digits and Latin letters in ASCII, outside its faces (Ｍ１４ -> M14; ＠ stays)."""
+    return _outside_faces(text, lambda piece: piece.translate(ASCII_WIDTH)) if FULLWIDTH_ALNUM.search(text) else text
+
+
+def glue_stages(ja, ko):
+    """`ko` with the space taken out between a name and its stage where the Japanese glues them and has no spaced form of its own
+    (ティナM9 + `티나 M9` -> `티나M9`); else `ko` unchanged."""
+    for korean, side in glued_stages(ja, ko):
+        name = next(n for n, k in STAGE_NAMES if k == korean)
+        if side == "after" and not re.search(f"{name}{SPACE}{STAGE}", ja):
+            ko = re.sub(f"{korean}{SPACE}(?={STAGE})", korean, ko)
+        elif side == "before" and not re.search(f"{STAGE}{SPACE}{name}", ja):
+            ko = re.sub(f"({STAGE}){SPACE}{korean}", lambda m: m.group(1) + korean, ko)
+    return ko
+
+
 def apply_fixes(ja, ko, terms, glossary):
-    """(ko, terms, [why of each correction applied]): the glossary's `fixes`, the middle dot of the source kept, an arrow kept as an arrow,
+    """(ko, terms, [why of each correction applied]): the glossary's `fixes`, digits and letters in ASCII (`ascii_width`), a name glued to its
+    stage as in the source (`glue_stages`), the middle dot of the source kept, an arrow kept as an arrow,
     the signs of the source kept (`keep_source_signs`), then its marks (`keep_source_marks`)."""
     terms, applied = [list(t) for t in terms], []
 
@@ -185,6 +207,13 @@ def apply_fixes(ja, ko, terms, glossary):
     for fix in glossary.fixes:
         if fix.when.search(ja) and not (fix.unless and fix.unless.search(ja)):
             replace(fix.old, fix.new, fix.why)
+    for rewrite, why in ((lambda text: ascii_width(text), WIDTH_ASCII), (lambda text: glue_stages(ja, text), STAGE_GLUED)):
+        rewritten = rewrite(ko)
+        if rewritten != ko:
+            ko = rewritten
+            for term in terms:
+                term[1] = rewrite(term[1])
+            applied.append(why)
     if "・" in ja and "･" not in ja and "·" not in ja:  # agents turn the katakana middle dot of a kaomoji or bullet into another dot
         for other in ("･", "·"):
             replace(other, "・", "restored ・ of the source")

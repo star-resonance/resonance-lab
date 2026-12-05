@@ -23,11 +23,11 @@
   },
   {
    "ja": "銀ナッポ",
-   "ko": "나뽀・은빛"
+   "ko": "은나뽀"
   },
   {
    "ja": "金ナッポ",
-   "ko": "나뽀・금빛"
+   "ko": "금나뽀"
   },
   {
    "ja": "ウリボ",
@@ -118,6 +118,27 @@
    "ja": "P",
    "unless": "[A-Za-z0-9\\[]P|P[A-Za-z0-9]",
    "ko": "P"
+  },
+  {
+   "ja": "ナイトメア",
+   "ko": "나이트메어"
+  },
+  {
+   "ja": "(?<!ナイト)メア",
+   "ko": "나이트메어"
+  },
+  {
+   "ja": "周回",
+   "ko": "주회"
+  },
+  {
+   "ja": "同じく",
+   "unless": "同じくらい",
+   "ko": "동일하게"
+  },
+  {
+   "ja": "重し買った",
+   "ko": "재미있었어요"
   }
  ],
  "banned": [
@@ -165,6 +186,11 @@
   {
    "ko": "침식 거탑",
    "why": "the client name is 침식・거탑 유적; players say 거탑"
+  },
+  {
+   "ko": "침식 티나",
+   "when": "ティナ",
+   "why": "ティナ is 티나, the dungeon too; 침식・티나의 정신 세계 only for the full name (Kade, 2026-12-06)"
   }
  ],
  "fixes": [
@@ -241,6 +267,72 @@
    "old": "프로스트 메이지",
    "new": "프로스트",
    "why": "bare フロスト stays 프로스트"
+  },
+  {
+   "when": "金ナッポ",
+   "old": "나뽀・금빛",
+   "new": "금나뽀",
+   "why": "金ナッポ -> 금나뽀 (Kade, 2026-12-06)"
+  },
+  {
+   "when": "銀ナッポ",
+   "old": "나뽀・은빛",
+   "new": "은나뽀",
+   "why": "銀ナッポ -> 은나뽀 (Kade, 2026-12-06)"
+  },
+  {
+   "when": "ナイトメア|(?<!ナイト)メア",
+   "unless": "[NnＮｎ][MmＭｍ]",
+   "old": "NM은",
+   "new": "나이트메어는",
+   "why": "ナイトメア -> 나이트메어, the particle after a vowel (Kade, 2026-12-06)"
+  },
+  {
+   "when": "ナイトメア|(?<!ナイト)メア",
+   "unless": "[NnＮｎ][MmＭｍ]",
+   "old": "NM을",
+   "new": "나이트메어를",
+   "why": "ナイトメア -> 나이트메어, the particle after a vowel (Kade, 2026-12-06)"
+  },
+  {
+   "when": "ナイトメア|(?<!ナイト)メア",
+   "unless": "[NnＮｎ][MmＭｍ]",
+   "old": "NM으로",
+   "new": "나이트메어로",
+   "why": "ナイトメア -> 나이트메어, the particle after a vowel (Kade, 2026-12-06)"
+  },
+  {
+   "when": "ナイトメア|(?<!ナイト)メア",
+   "unless": "[NnＮｎ][MmＭｍ]",
+   "old": "NM과",
+   "new": "나이트메어와",
+   "why": "ナイトメア -> 나이트메어, the particle after a vowel (Kade, 2026-12-06)"
+  },
+  {
+   "when": "ナイトメア|(?<!ナイト)メア",
+   "unless": "[NnＮｎ][MmＭｍ]",
+   "old": "NM이 ",
+   "new": "나이트메어가 ",
+   "why": "ナイトメア -> 나이트메어, the particle after a vowel (Kade, 2026-12-06)"
+  },
+  {
+   "when": "ナイトメア|(?<!ナイト)メア",
+   "unless": "[NnＮｎ][MmＭｍ]",
+   "old": "NM",
+   "new": "나이트메어",
+   "why": "ナイトメア -> 나이트메어; NM written as NM stays (Kade, 2026-12-06)"
+  },
+  {
+   "when": "ティナ",
+   "old": "침식 티나",
+   "new": "티나",
+   "why": "ティナ -> 티나, the dungeon too (Kade, 2026-12-06)"
+  },
+  {
+   "when": "周回",
+   "old": "돌기",
+   "new": "주회",
+   "why": "周回 -> 주회 (Kade, 2026-12-06)"
   }
  ],
  "terms": [
@@ -349,10 +441,10 @@
    "ja_official": "(?:蝕・)?ティナの精神領域",
    "official": "침식・티나의 정신 세계",
    "chat": [
-    "침식 티나"
+    "티나"
    ],
    "status": "unconfirmed",
-   "note": "documented only: the short form ティナ is also the character, so the `required` rule ティナ -> 티나 stays"
+   "note": "documented only: ティナ is 티나 also where it names the dungeon (Kade, 2026-12-06); the `required` rule ティナ -> 티나 covers it"
   },
   {
    "ja_official": "双炎型",
