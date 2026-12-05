@@ -305,8 +305,8 @@ def test_a_lengthening_mark_follows_a_hiragana_or_a_kanji(text, matches):
     assert bool(check.LENGTHENING.search(text)) == matches
 
 
-@pytest.mark.parametrize("ko, missing", [("잘 부탁해ー, 가요〜", None), ("잘 부탁해ー, 가요~", "〜"), ("잘 부탁해~, 가요〜", "ー"),
-                                         ("잘 부탁해~, 가요~", "ー〜")])
+@pytest.mark.parametrize("ko, missing", [("잘 부탁해ー、가요〜", None), ("잘 부탁해ー、가요~", "〜"), ("잘 부탁해~、가요〜", "ー"),
+                                         ("잘 부탁해~、가요~", "ー〜")])
 def test_two_kinds_of_sign_in_a_line_give_one_problem_naming_what_is_missing(ko, missing):
     found = one("よろしくー、いくよ〜", ko)
 

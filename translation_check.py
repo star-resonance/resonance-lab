@@ -6,8 +6,9 @@ A line the agent flagged (`flag` = an English note on its doubt) is exempt from 
 the doubt is the report. Only the kana check applies to every line.
 
 Signs stay the source's (glossary section 2, item 9): a lengthening ー after hiragana or kanji, a wave dash 〜 ～ ~ and ！ ？ ! ? are kept as
-the Japanese writes them, never turned into ~ or ! (and a ~ in the Korean takes no sign's place). A kaomoji is copied unchanged: kana inside a
-face copied from the source is not Japanese left, and a face of the source that holds kana must be in the Korean as it is.
+the Japanese writes them, never turned into ~ or ! (and a ~ in the Korean takes no sign's place). The marks 。 、 … ・ 「」 stay too, never
+turned into . , ... · or a quote (a . or , between two digits is no mark). A kaomoji is copied unchanged: kana inside a face copied from the
+source is not Japanese left, a face of the source that holds kana must be in the Korean as it is, and a mark inside a face is the face's.
 """
 
 import collections
@@ -24,6 +25,10 @@ SHOWN = 30  # ids listed in one "missing" line
 LENGTHENING = re.compile("(?<=[ぁ-ゟ一-鿿])ー")  # after hiragana (small kana too) or kanji; inside a katakana word it is no sign
 TILDES = "〜～~"  # U+301C, U+FF5E, U+007E: three different signs
 MARKS = (("！", "!"), ("？", "?"))  # (full width, half width)
+# The marks of the Japanese that stay as they are (glossary section 2, item 9), each with the forms agents turn it into.
+MARK_FORMS = (("、", (",",)), ("。", (".",)), ("…", ("...",)), ("・", ("·", "･")), ("「」", ('"', "'", "“", "”", "‘", "’", "『", "』")))
+DIGIT_SEPARATOR = re.compile(r"(?<=\d)[.,](?=\d)")  # 3.5, 1,000: no mark
+DOTS = re.compile(r"\.{3,}")
 KAOMOJI = re.compile(r"[ヽヾ]?[(（][^\s()（）]{2,15}[)）][ノﾉｼ]?")
 KANJI = re.compile("[一-鿿]")
 NOT_A_FACE_SYMBOL = re.compile("[A-Za-z0-9０-９Ａ-Ｚａ-ｚ가-힣ぁ-ゟァ-ヺーｦ-ﾟ、。，．！？…・()（）ヽヾノﾉｼ]")
@@ -97,6 +102,30 @@ def _punctuation_problems(i, ja, ko):
     return [f"i={i}: punctuation mismatch (keep the width of the Japanese marks): {said}, in {ja[:40]!r} -> {ko[:50]!r}"]
 
 
+def _mark_text(text):
+    """`text` without its faces and the . or , between two digits, for the marks rule."""
+    return DIGIT_SEPARATOR.sub(" ", _blank(text, faces(text)))
+
+
+def _has_form(form, text):
+    return bool(DOTS.search(text)) if form == "..." else form in text
+
+
+def _marks_problems(i, ja, ko):
+    """Each mark of the Japanese (、 。 … ・ 「 」) is in the Korean, and the Korean has not turned it into a form the Japanese has not."""
+    ja_text, ko_text = _mark_text(ja), _mark_text(ko)
+    missing, added = [], []
+    for marks, forms in MARK_FORMS:
+        if not any(m in ja_text for m in marks):
+            continue
+        missing += [m for m in marks if m in ja_text and m not in ko_text]
+        added += [f for f in forms if _has_form(f, ko_text) and not _has_form(f, ja_text)]
+    if not (missing or added):
+        return []
+    said = ", ".join(part for part in (missing and f"missing {''.join(missing)}", added and f"added {''.join(added)}") if part)
+    return [f"i={i}: marks mismatch (keep the marks of the Japanese): {said}, in {ja[:40]!r} -> {ko[:50]!r}"]
+
+
 def _register_problems(i, ja, ko, terms):
     """A full official Japanese name needs the official Korean name, a players' short form the Korean chat form (guide section 2a).
 
@@ -140,7 +169,7 @@ def _glossary_problems(i, ja, ko, flagged, glossary):
             found.append(f"i={i}: the Japanese has {rule.ja.pattern!r} but the Korean has no '{rule.ko}': {ja[:40]!r} -> {ko[:50]!r}")
     if not flagged:
         found += _register_problems(i, ja, ko, glossary.terms)
-        found += _sign_problems(i, ja, ko) + _punctuation_problems(i, ja, ko)
+        found += _sign_problems(i, ja, ko) + _punctuation_problems(i, ja, ko) + _marks_problems(i, ja, ko)
         found += [f"i={i}: kaomoji changed: {face!r} of the Japanese is not in the Korean as it is: {ko[:50]!r}"
                   for face in faces(ja) if japanese_left(face) and face not in ko]
     for rule in glossary.banned:
