@@ -949,3 +949,168 @@ def test_main_stops_with_a_message_when_the_recipe_cannot_be_used(write_jsonl, t
     assert stopped.value.code == 1
     assert "[ERROR]" in capsys.readouterr().out
     assert not os.path.exists(manifest.manifest_path(str(out)))
+
+
+# --- term hints: --prompt hy-term (PRM-1) ----------------------------------------------------------------------------
+
+import hashlib  # noqa: E402
+
+import glossary  # noqa: E402
+import prompts  # noqa: E402
+
+# A made-up glossary: one term in two registers and one required name.
+HINT_GLOSSARY = {
+    "version": 1, "season": "T", "doc_version": "1.0.0", "banned": [], "fixes": [],
+    "required": [{"ja": "ポコ", "ko": "포코"}],
+    "terms": [{"ja_official": "星詠型", "ja_chat": "星詠", "official": "별읽기 계열", "chat": ["별읽기"]}],
+}
+
+
+def _glossary_file(tmp_path):
+    path = tmp_path / "g.json"
+    path.write_text(json.dumps(HINT_GLOSSARY, ensure_ascii=False), encoding="utf-8")
+    return str(path)
+
+
+def _plain(line, share=0.25):
+    return int(hashlib.sha256(line.encode("utf-8")).hexdigest(), 16) % 100 < round(share * 100)
+
+
+def test_a_matched_line_gets_its_hints_and_an_unmatched_one_the_hy_text(write_jsonl, tmp_path):
+    src = write_jsonl("raw.jsonl", [
+        {"original": "星詠いる？", "translated": "별읽기 있어?"},
+        {"original": "こんばんは", "translated": "안녕"},
+    ])
+    out = tmp_path / "out.jsonl"
+    g = glossary.load_glossary(_glossary_file(tmp_path))
+
+    preprocess.transform_for_lora(src, str(out), fmt="pair", style="hy-term", hint_glossary=g, keep_plain=0)
+
+    hinted, unmatched = read_jsonl(out)
+    assert hinted["original"] == prompts.build_prompt("hy-term", "ja-ko", "星詠いる？", terms=[("星詠", "별읽기")])
+    assert unmatched["original"] == prompts.build_prompt("hy", "ja-ko", "こんばんは")  # byte for byte today's row
+
+
+def test_the_plain_share_of_matched_lines_is_chosen_by_the_sha256_of_the_line(write_jsonl, tmp_path):
+    lines = [f"ポコ{n}匹" for n in range(40)]
+    src = write_jsonl("raw.jsonl", [{"original": line, "translated": f"포코 {n}마리"} for n, line in enumerate(lines)])
+    out = tmp_path / "out.jsonl"
+    g = glossary.load_glossary(_glossary_file(tmp_path))
+    report = {}
+
+    preprocess.transform_for_lora(src, str(out), fmt="pair", style="hy-term", hint_glossary=g, keep_plain=0.25, hint_report=report)
+    first = out.read_text(encoding="utf-8")
+    preprocess.transform_for_lora(src, str(out), fmt="pair", style="hy-term", hint_glossary=g, keep_plain=0.25)
+
+    assert out.read_text(encoding="utf-8") == first  # deterministic
+    plain = {row["original"] for row in read_jsonl(out) if not row["original"].startswith("Reference")}
+    expected = {prompts.build_prompt("hy", "ja-ko", line) for line in lines if _plain(line)}
+    assert plain == expected and 0 < len(expected) < len(lines)
+    assert report == {"rows_hinted": len(lines) - len(expected), "rows_plain_matched": len(expected)}
+
+
+def test_a_row_that_disagrees_with_its_hints_is_dropped_and_counted(write_jsonl, tmp_path, capsys):
+    src = write_jsonl("raw.jsonl", [
+        {"original": "星詠型いる？", "translated": "별읽기 있어?"},  # the official name, but the Korean has the players' form
+        {"original": "こんばんは", "translated": "안녕"},
+    ])
+    out = tmp_path / "out.jsonl"
+    g = glossary.load_glossary(_glossary_file(tmp_path))
+
+    counts = preprocess.transform_for_lora(src, str(out), fmt="pair", style="hy-term", hint_glossary=g, keep_plain=1)
+
+    assert counts["hint disagrees"] == 1 and counts["passed"] == 1
+    assert re.search(r"hint disagrees\s*: 1", capsys.readouterr().out)
+    with pytest.raises(SystemExit):  # a suspicious drop: --max-drop bites
+        preprocess.transform_for_lora(src, str(out), fmt="pair", style="hy-term", hint_glossary=g, max_drop=0.1)
+
+
+def test_hy_term_needs_a_glossary_and_refuses_the_reverse_direction(write_jsonl, tmp_path):
+    src = write_jsonl("raw.jsonl", [{"original": "星詠", "translated": "별읽기"}])
+    g = glossary.load_glossary(_glossary_file(tmp_path))
+
+    with pytest.raises(ValueError, match="glossary"):
+        preprocess.transform_for_lora(src, str(tmp_path / "o.jsonl"), fmt="pair", style="hy-term")
+    with pytest.raises(ValueError, match="reverse"):
+        preprocess.transform_for_lora(src, str(tmp_path / "o.jsonl"), fmt="pair", style="hy-term", hint_glossary=g, reverse=True)
+
+
+def test_the_hinted_build_has_the_rows_of_the_plain_build(write_jsonl, tmp_path):
+    rows = [{"original": f"星詠{n}人", "translated": f"별읽기 {n}명"} for n in range(30)] + \
+           [{"original": f"雑談{n}", "translated": f"잡담 {n}"} for n in range(30)]
+    src = write_jsonl("raw.jsonl", rows)
+    g = glossary.load_glossary(_glossary_file(tmp_path))
+    plain_out, term_out = tmp_path / "p" / "t.jsonl", tmp_path / "h" / "t.jsonl"
+
+    plain = preprocess.transform_for_lora(src, str(plain_out), fmt="pair", style="hy", val_file=str(tmp_path / "p" / "v.jsonl"), val_fraction=0.2)
+    hinted = preprocess.transform_for_lora(src, str(term_out), fmt="pair", style="hy-term", hint_glossary=g,
+                                           val_file=str(tmp_path / "h" / "v.jsonl"), val_fraction=0.2)
+
+    assert (hinted["passed"], hinted["validation"]) == (plain["passed"], plain["validation"])
+
+
+def _main_hy_term(write_jsonl, tmp_path, monkeypatch, *extra):
+    import manifest
+
+    src = write_jsonl("raw.jsonl", [{"original": f"星詠{n}人", "translated": f"별읽기 {n}명"} for n in range(20)])
+    out = tmp_path / "out.jsonl"
+    monkeypatch.setattr(preprocess, "RAW_LOGS", src)
+    monkeypatch.setattr(preprocess, "PROCESSED_LOGS", str(out))
+    monkeypatch.setattr(preprocess, "EVAL_DATASET_PATH", str(tmp_path / "missing.jsonl"))
+    preprocess.main(["--format", "pair", "--prompt", "hy-term", *extra])
+    return manifest.read_manifest(manifest.manifest_path(str(out)))
+
+
+def test_main_records_the_style_and_the_hints_block(write_jsonl, tmp_path, monkeypatch):
+    import manifest
+
+    path = _glossary_file(tmp_path)
+    meta = _main_hy_term(write_jsonl, tmp_path, monkeypatch, "--glossary", path, "--keep-plain", "0.25")
+
+    hints = meta["hints"]
+    assert meta["style"] == "hy-term" and hints["glossary"] == "g.json"
+    assert hints["glossary_sha256"] == manifest.file_sha256(path) and hints["doc_version"] == "1.0.0"
+    assert (hints["cap"], hints["keep_plain"]) == (5, 0.25)
+    assert hints["rows_hinted"] + hints["rows_plain_matched"] == 20
+
+
+@pytest.mark.parametrize("extra,message", [
+    ((), "--glossary"),
+    (("--glossary", "G", "--reverse"), "--reverse"),
+    (("--glossary", "G", "--keep-plain", "1.5"), "--keep-plain"),
+])
+def test_main_refuses_hy_term_without_a_glossary_or_with_the_reverse_direction(write_jsonl, tmp_path, monkeypatch, capsys, extra, message):
+    extra = tuple(_glossary_file(tmp_path) if arg == "G" else arg for arg in extra)
+    with pytest.raises(SystemExit):
+        _main_hy_term(write_jsonl, tmp_path, monkeypatch, *extra)
+    assert message in capsys.readouterr().err
+
+
+def test_main_refuses_a_glossary_without_hy_term(write_jsonl, tmp_path, monkeypatch, capsys):
+    src = write_jsonl("raw.jsonl", [{"original": "星詠", "translated": "별읽기"}])
+    monkeypatch.setattr(preprocess, "RAW_LOGS", src)
+    monkeypatch.setattr(preprocess, "PROCESSED_LOGS", str(tmp_path / "out.jsonl"))
+
+    with pytest.raises(SystemExit):
+        preprocess.main(["--format", "pair", "--prompt", "hy", "--glossary", _glossary_file(tmp_path)])
+    assert "hy-term" in capsys.readouterr().err
+
+
+def test_a_repeated_disagreeing_line_is_one_disagreement_and_then_duplicates(write_jsonl, tmp_path):
+    rows = [{"original": "星詠型いる？", "translated": "별읽기 있어?"}] * 3 + [{"original": "こんばんは", "translated": "안녕"}]
+    src = write_jsonl("raw.jsonl", rows)
+    g = glossary.load_glossary(_glossary_file(tmp_path))
+
+    counts = preprocess.transform_for_lora(src, str(tmp_path / "o.jsonl"), fmt="pair", style="hy-term", hint_glossary=g)
+
+    assert (counts["hint disagrees"], counts["duplicate"], counts["passed"]) == (1, 2, 1)
+
+
+def test_main_refuses_keep_plain_without_hy_term(write_jsonl, tmp_path, monkeypatch, capsys):
+    src = write_jsonl("raw.jsonl", [{"original": "星詠", "translated": "별읽기"}])
+    monkeypatch.setattr(preprocess, "RAW_LOGS", src)
+    monkeypatch.setattr(preprocess, "PROCESSED_LOGS", str(tmp_path / "out.jsonl"))
+
+    with pytest.raises(SystemExit):
+        preprocess.main(["--format", "pair", "--prompt", "hy", "--keep-plain", "0.5"])
+    assert "hy-term" in capsys.readouterr().err

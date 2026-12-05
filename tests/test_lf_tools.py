@@ -925,3 +925,63 @@ def datetime_after(run):
     from datetime import datetime, timedelta, timezone
 
     return datetime.now(timezone.utc) + timedelta(days=1)
+
+
+# --- term hints (PRM-1): a Hy profile trains on hy or hy-term data; the eval prompt with hints ---------------------
+
+
+def test_check_training_data_accepts_hy_and_hy_term_for_a_hy_profile(tmp_path):
+    for style in ("hy", "hy-term"):
+        assert lf_tools.check_training_data(lf_tools.load_profile("hy-mt3-1.8b"), _made_for(tmp_path, style))["style"] == style
+
+
+def test_check_training_data_refuses_hy_term_for_gemma3(tmp_path):
+    from manifest import ManifestError
+
+    with pytest.raises(ManifestError, match="translategemma-4b"):
+        lf_tools.check_training_data(lf_tools.load_profile("translategemma-4b"), _made_for(tmp_path, "hy-term"))
+
+
+def test_eval_user_text_is_the_training_rows_user_text_for_the_same_line_and_glossary(write_jsonl, tmp_path):
+    import glossary
+    import preprocess
+
+    g = glossary.load_glossary(os.path.join(config.GLOSSARY_DIR, "s4.json"))
+    lines = ["ナッポどこ？", "こんばんは"]  # made up: one line with a season 4 name, one without
+    src = write_jsonl("raw.jsonl", [{"original": line, "translated": t} for line, t in zip(lines, ["나뽀 어디?", "안녕"])])
+    out = tmp_path / "out.jsonl"
+    preprocess.transform_for_lora(src, str(out), fmt="pair", style="hy-term", hint_glossary=g, keep_plain=0)
+    trained = [json.loads(row)["original"] for row in out.read_text(encoding="utf-8").splitlines()]
+
+    entries = glossary.hint_entries(g)
+    assert [lf_tools.eval_user_text("hy_dense_1_8b", line, entries) for line in lines] == trained
+    assert trained[0].startswith("Reference the following translations:\nナッポ translates to 나뽀\n")
+    assert lf_tools.eval_user_text("hy_dense_1_8b", lines[1], entries) == lf_tools.training_user_text("hy_dense_1_8b", lines[1])
+
+
+def test_eval_user_text_refuses_hints_for_a_template_without_a_terminology_prompt():
+    import glossary
+
+    entries = (glossary.HintEntry("ナッポ", "나뽀", "required", ("나뽀",), False),)
+    with pytest.raises(ValueError, match="hy-term"):
+        lf_tools.eval_user_text("gemma3", "ナッポどこ？", entries)
+
+
+def test_the_hint_split_report_scores_the_lines_with_hints_apart_from_the_rest():
+    import glossary
+
+    entries = (glossary.HintEntry("ナッポ", "나뽀", "required", ("나뽀",), False),)
+    samples = [{"original": "ナッポどこ？", "translated": "나뽀 어디?"}, {"original": "こんばんは", "translated": "안녕"},
+               {"original": "おはよう", "translated": "좋은 아침"}]
+    predictions = ["나뽀 어디?", "안녕", "아침"]
+
+    text = lf_tools.hint_split_report(samples, predictions, predictions, entries)
+
+    assert "Lines with a term hint: 1 of 3" in text
+    assert "with hints" in text and "without hints" in text and "chrF" in text
+
+
+def test_hints_are_refused_up_front_for_a_template_without_a_terminology_prompt():
+    lf_tools.require_term_hints("hy_dense_1_8b")
+    with pytest.raises(ValueError, match="hy-term"):
+        lf_tools.require_term_hints("gemma3")
