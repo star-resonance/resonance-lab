@@ -657,6 +657,10 @@ def run_model(name, gguf, args, cells, meta, out_dir):
                         f.write(json.dumps(row, ensure_ascii=False) + "\n")
                     count += 1
         entry["requests"] = count
+        wanted = sum(len(prompts) for _, _, prompts in cells) * args.seeds
+        entry["missing"] = wanted - len(_done_keys(raw_path))  # a failed request is skipped, so say when any is missing
+        if entry["missing"]:
+            print(f"{name}: {entry['missing']} of {wanted} requests are missing: run again to fill them")
     finally:
         stop_server(proc, proc.pid)
         log.close()
@@ -693,9 +697,11 @@ def cmd_run(args):
     if sha256_file(args.server) != SERVER_EXE_SHA256:
         raise Blocked("llama-server.exe is not the app's pinned b8157 binary")
     for name, gguf in models:
-        run_model(name, gguf, args, cells, meta, args.out)
-        with open(meta_path, "w", encoding="utf-8") as f:
-            json.dump(meta, f, ensure_ascii=False, indent=1)
+        try:
+            run_model(name, gguf, args, cells, meta, args.out)
+        finally:  # what was learned about the server is kept even when the model's run stops
+            with open(meta_path, "w", encoding="utf-8") as f:
+                json.dump(meta, f, ensure_ascii=False, indent=1)
     if args.smoke:
         with open(os.path.join(args.out, f"raw-{models[0][0]}.jsonl"), encoding="utf-8") as f:
             print(f.readline().strip())
