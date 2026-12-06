@@ -85,9 +85,13 @@ check (MT3-4, temperature 0.1) and eval (MT3-2, resonance-lab#130, PRM-1: greedy
 sampling on the fine-tuned model.
 
 **`[P0]`.** No placeholder rule in either prompt (maintainer, tasks#55, option A): the app sends what training saw. 2 of 2
-made-up check lines kept `[P0]`/`[P1]` without it (MT3-4, plain prompt). The app's restore of mangled `[P 0]`, `[p0]`, `［P0］`
-stays as the backstop. A later loss is fixed by retraining with placeholder lines, not by a prompt rule. NOT VERIFIED: a hinted
-line that also holds a `[Pn]` (re-check after MT3-3b).
+made-up check lines kept `[P0]`/`[P1]` without it (MT3-4, plain prompt). Since v0.7.1 (resonance-stream#458, tasks#90) the app's
+restore, `PLACEHOLDER_PATTERN` = `[\[［]\s*(?:[Pp]\s*)?(\d+)\s*[\]］]` in `crates/core/src/text.rs`, reads `[P 0]`, `[p0]`, `［P0］` and a
+bare `[0]` / `［0］` / `[ 0 ]` as the placeholder of that number when the line issued it (v0.7.0 read only the form with a `P`); a
+number it never issued (`[99]`, `[P99]`, `[01]`, `[１]`) is left as written, and a bare `[n]` the player typed is shielded first, as
+a typed `[P0]` always was. The app still sends `[P<n>]`. r3 q4_k_m hands back the bare form for 133 of 780 placeholders (17.1 %),
+r2 for 0; all restored: `.memory/reference/placeholder-p-rate-2026-12.md`. A later loss is fixed by retraining with
+placeholder lines, not by a prompt rule. NOT VERIFIED: a hinted line that also holds a `[Pn]` (re-check after MT3-3b).
 
 **Server.** `llama.cpp b8157 (2943210c1)`, `-c 1536 -b 64 -ub 64 -t 4 --parallel 1`, no `--jinja`, `/completion` with the whole
 string. Size: the hinted prompt with the table's 5 longest shown entries and an empty line is 538 UTF-8 bytes (plain: 201), so
@@ -98,7 +102,7 @@ at least 486 tokens of 1536 for the line. Every case of `s4.cases.json` fits.
 plain line and one with `[P0]` (whole string, BOS first, `\n\n` before the line, `<｜hy_Assistant｜>` last); `sanitize_input`
 strips the four Hy strings; `completion_request` with temperature 0.1 only, `n_predict` from `output_token_limit`, the stop
 above or none, the Gemma strings gone; BOS once (a `/tokenize` check as MT3-4); `postprocess_text` strips the Hy specials, the
-`[P0]` restore stays; no `[P0]` rule; D-29 amended. MT3-6b (hints): the matcher equal to `glossary.match_hints`, a copy of
+`[P0]` restore stays (since v0.7.1 it also reads a bare `[0]`, see the `[P0]` paragraph above); no `[P0]` rule; D-29 amended. MT3-6b (hints): the matcher equal to `glossary.match_hints`, a copy of
 both files with the two hashes, every case of `s4.cases.json` and its two prompt goldens. MT3-8: the table hash and the glossary
 doc version belong to "an app that speaks this prompt".
 
