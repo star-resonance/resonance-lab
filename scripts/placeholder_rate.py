@@ -449,8 +449,7 @@ def render_markdown(summary, setup):
               "but not exact (`[ p1 ]`, `［P1］`); `bare` = the pattern without the P (`[1]`), restored by the app since v0.7.1; "
               "`other` = a form the app does not read (`(P1)`, `P1`, `[P1`); `dropped` = the number is nowhere. `restores %` = "
               "placeholders labelled exact, tolerant or bare (what the v0.7.1 app shows right).", ""]
-    lines += ["## Table A: per placeholder kind", "", "| model | prompt | kind " + COUNT_HEAD, ""]
-    lines.pop()
+    lines += ["## Table A: per placeholder kind", "", "| model | prompt | kind " + COUNT_HEAD]
     for model in models:
         for prompt in prompts:
             for kind in kinds:
@@ -478,6 +477,19 @@ def render_markdown(summary, setup):
             if p:
                 lines.append(f"  - {prompt}: bare {p['bare']} of {p['issued']} ({_ci(p['bare'], p['issued'])} %), "
                              f"{p['retrainable']} of {p['runs']} runs not recoverable")
+    by_line = summary["by_line"]
+    for model in models:
+        paired = [line for (m, p, line) in by_line if m == model and p == HINTED]
+        if paired:
+            lines.append(f"- {model}, the same line plain / hinted (runs with a bare form, of 20): " + ", ".join(
+                f"{line} {by_line[(model, PLAIN, line)]['any_bare']}/{by_line[(model, HINTED, line)]['any_bare']}" for line in sorted(paired)))
+        top = sorted(((c["any_bare"] / c["runs"], line, prompt) for (m, prompt, line), c in by_line.items() if m == model), reverse=True)[:3]
+        lines.append(f"- {model}, the lines with the most runs holding a bare form: " + ", ".join(
+            f"{line} {prompt} {_pct(round(share * by_line[(model, prompt, line)]['runs']), by_line[(model, prompt, line)]['runs'])} %"
+            for share, line, prompt in top))
+    lines += ["", "Caveat: at temperature 0.1 the 20 seeds of one line mostly repeat each other (a line is nearly all or nothing), so the "
+              "intervals above treat them as independent and are narrower than the uncertainty over lines: there are only "
+              f"{len({line for _, _, line in by_line})} lines."]
     lines += ["", "## Raw outputs", "", "One per label, made-up lines only (masked line, then the model's raw output).", ""]
     for label in ("exact", "tolerant", "bare", "other", "dropped"):
         if label in summary["samples"]:
@@ -622,6 +634,8 @@ def run_model(name, gguf, args, cells, meta, out_dir):
     try:
         wait_health(port, proc)
         entry["props_default_generation_settings"] = call(port, "/props").get("default_generation_settings")
+        probe = request_body(cells[0][1].masked, 0, False)  # the same line and seed twice: reported, not blocking
+        entry["deterministic"] = call(port, "/completion", probe)["content"] == call(port, "/completion", probe)["content"]
         raw_path = os.path.join(out_dir, f"raw-{name}.jsonl")
         done, count, failures = _done_keys(raw_path), 0, 0
         for line_id, shield, prompts in cells:
