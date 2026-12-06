@@ -284,7 +284,7 @@ def test_aggregate_gives_the_hand_counted_table():
     assert cell["issued"] == 1 and cell["bare"] == 1 and cell["restored"] == 1
     assert summary["by_kind"][("r2", "plain", "dict")]["tolerant"] == 1
     line = summary["by_line"][("r3", "plain", "x1")]
-    assert line["runs"] == 3 and line["all_exact"] == 1 and line["any_bare"] == 1 and line["restores"] == 2 and line["clean"] == 1
+    assert line["runs"] == 3 and line["all_exact"] == 1 and line["any_bare"] == 1 and line["restores"] == 2 and line["clean"] == 2  # a bare form restores, so it is clean
     assert summary["by_position"][("r3", "plain", "start")]["issued"] == 3
 
 
